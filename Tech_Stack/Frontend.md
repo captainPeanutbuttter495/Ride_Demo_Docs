@@ -19,7 +19,7 @@ The mobile app: Expo SDK 58, Expo Router, TypeScript, `react-native-maps` and `e
 | **Expo Router** | File-based navigation in `app/` | Routes are files, so the screen map is visible in the folder tree; typed routes; it is the Expo default | React Navigation by hand. Expo Router is built on it anyway |
 | **TypeScript (`strict`)** | Types | Trip status, coordinates and money are easy to mix up; strict mode catches `null` locations at compile time | — |
 | **react-native-maps** | Map, markers, polyline | De facto standard; uses Google Maps on Android; included in Expo Go | Mapbox: needs a dev build and a separate account |
-| **expo-location** | Permissions, current position, `watchPositionAsync` | Expo-maintained, works in Expo Go for foreground use | `react-native-geolocation-service`: needs native setup |
+| **expo-location** | Permissions, current position, `watchPositionAsync`, and on-device **reverse geocoding** (`reverseGeocodeAsync`) for the pickup and dropoff address text, falling back to the coordinates as text (decided 2026-12-08) | Expo-maintained, works in Expo Go for foreground use | `react-native-geolocation-service`: needs native setup |
 | **expo-task-manager** *(planned)* | Background location task for drivers | Required by `startLocationUpdatesAsync` | — |
 | **Firebase JS SDK** (decided 2026-12-08) | Auth + Firestore listeners from the app | Works in Expo Go | `@react-native-firebase`: native, needs a dev build |
 | **@react-native-async-storage/async-storage** (decided 2026-12-08) | Persist the Firebase Auth session (`initializeAuth` with `getReactNativePersistence`) | Without it the anonymous uid is lost on every restart, so a rider or driver would become a new user and lose their trip | `expo-secure-store`: encrypted, but not what Firebase's persistence helper expects |
@@ -57,6 +57,10 @@ There is no state library (decision #2, decided 2026-12-08; see [[Tech_Stack/REA
 | Device state | Hooks around native APIs | `useCurrentLocation()`, permission status |
 | UI state | `useState` in the screen | selected destination, sheet open |
 | Session | React context | role (rider or driver), Firebase user |
+
+**Trip screen and `activeTripId` (decided 2026-12-08):** `activeTripId` is only used at app start, to route a user with an unfinished trip back to the trip screen. Once there, the screen holds the trip ID itself and listens to `trips/{tripId}` directly, so the completed or cancelled summary still shows after the server clears `activeTripId`.
+
+**Rider closes PaymentSheet without paying (decided 2026-12-08):** the app cancels the request with the normal rider cancel (`cancelReason: 'payment_cancelled'`), so no unpaid trip is left waiting for the timeout.
 
 ---
 

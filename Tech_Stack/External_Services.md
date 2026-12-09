@@ -11,6 +11,8 @@ The third-party APIs RideDemo depends on, and **which key each one uses and wher
 
 ---
 
+Google APIs used: the **Maps SDK for Android** and the **Routes API**. The **Geocoding API is not used**: address text comes from `expo-location` reverse geocoding on the device (decided 2026-12-08), so there is no extra key or cost.
+
 ## Google Maps SDK for Android (map tiles)
 
 - Used by `react-native-maps` with `provider={PROVIDER_GOOGLE}` on Android.
@@ -36,6 +38,7 @@ The third-party APIs RideDemo depends on, and **which key each one uses and wher
 
 Flow: request ride → function creates the trip (`payment.status: 'requires_payment_method'`, hidden from drivers) and a PaymentIntent with `capture_method: manual`, and returns its `client_secret` → app shows PaymentSheet and confirms (the card is **authorized**, not charged) → Stripe sends **`payment_intent.amount_capturable_updated`** → `stripeWebhook` sets `payment.status: 'requires_capture'`, and only now do drivers see the trip → trip completes → function **captures** the upfront fare → Stripe sends **`payment_intent.succeeded`** → the webhook records the payment as paid (the function already recorded it after the capture succeeded; the webhook is the backup).
 
+- **Rider closes PaymentSheet without paying (decided 2026-12-08):** the app cancels the request with the normal rider cancel (`cancelReason: 'payment_cancelled'`).
 - **Cancel:** a cancelled trip cancels the PaymentIntent instead, which releases the hold. The function records `canceled` after Stripe confirms the release; `payment_intent.canceled` is the backup.
 - **Declined card while searching (decided 2026-12-08):** the trip is cancelled on the first decline. On `payment_intent.payment_failed` for a `searching` trip, `stripeWebhook` cancels the trip (`cancelledBy: 'system'`, `cancelReason: 'payment_not_authorized'`) and cancels the PaymentIntent.
 - **Idempotency:** the Stripe customer is created with the key `'customer-' + uid`, and each webhook event is processed once (`stripeEvents`).
