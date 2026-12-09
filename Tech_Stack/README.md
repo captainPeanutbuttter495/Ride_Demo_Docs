@@ -84,11 +84,11 @@ flowchart TD
 | Map | `react-native-maps` (Google Maps on Android) | 1.29.x | confirmed | [[Frontend]], [[External_Services]] |
 | Location | `expo-location` (+ `expo-task-manager` for background) | 58.x | confirmed | [[Frontend]] |
 | Auth | Firebase Auth, anonymous | — | confirmed | [[Backend]] |
-| Database | Cloud Firestore | — | confirmed | [[Database]] |
-| Firebase client | Firebase JS SDK (`firebase`) | 13.x | **open decision** | [[Frontend]] |
-| Backend | Cloud Functions for Firebase, 2nd gen, TypeScript | `firebase-functions` 7.x, `firebase-admin` 14.x | confirmed | [[Backend]] |
+| Database | Cloud Firestore, location `us-central1` | — | confirmed (location #10, decided 2026-12-08) | [[Database]] |
+| Firebase client | Firebase JS SDK (`firebase`) | 13.x | confirmed (#1, decided 2026-12-08) | [[Frontend]] |
+| Backend | Cloud Functions for Firebase, 2nd gen, TypeScript, region `us-central1` | `firebase-functions` 7.x, `firebase-admin` 14.x | confirmed (region #10, decided 2026-12-08) | [[Backend]] |
 | Routing / ETA | Google Routes API (`computeRoutes`) | v2 REST | confirmed | [[External_Services]] |
-| Payments | Stripe test mode: `@stripe/stripe-react-native` + `stripe` (Node) | 0.87.x / 23.x | confirmed (client package **open**) | [[External_Services]] |
+| Payments | Stripe test mode: `@stripe/stripe-react-native` + `stripe` (Node) | 0.87.x / 23.x | confirmed (#6 PaymentSheet, decided 2026-12-08) | [[External_Services]] |
 | State | React state + context + Firestore listeners, no library | — | **open decision** | [[Frontend]] |
 | Unit tests | Jest with the `jest-expo` preset | Jest 30, jest-expo 58 | confirmed | [[Testing]] |
 | Component tests | React Native Testing Library | 14.x | **open decision** | [[Testing]] |
@@ -96,6 +96,7 @@ flowchart TD
 | Local backend | Firebase Emulator Suite | `firebase-tools` 15.x | confirmed | [[Tooling]] |
 | Builds | EAS Build / EAS Submit | `eas-cli` 28.x | confirmed (later phase) | [[Build_And_Release]] |
 | Lint / format | `expo lint` (ESLint) + Prettier | — | Prettier **open** | [[Tooling]] |
+| Input validation | `zod` (Cloud Functions; schemas shareable with the app) | — | confirmed (#9, decided 2026-12-08) | [[Backend]] |
 
 ---
 
@@ -103,16 +104,16 @@ flowchart TD
 
 | # | Question | Recommendation | Why |
 |---|----------|----------------|-----|
-| 1 | Firebase JS SDK or React Native Firebase (`@react-native-firebase/*`)? | **JS SDK** | Runs in Expo Go, so days 1 to 5 need no native build. RN Firebase is faster and has native background support, but it requires a dev build from day 1. |
+| 1 | Firebase JS SDK or React Native Firebase (`@react-native-firebase/*`)? | **JS SDK** (**decided 2026-12-08**) | Runs in Expo Go, so days 1 to 5 need no native build. RN Firebase is faster and has native background support, but it requires a dev build from day 1. |
 | 2 | State library (Zustand, Redux Toolkit) or plain React? | **Plain React + context** | The real "state" is Firestore documents arriving through listeners. A store library adds code I'd have to explain without solving a problem I have yet. |
 | 3 | Add React Native Testing Library for screen tests? | **Yes, but only for 1 or 2 screens** | Unit tests cover the pure logic. One permission-denied screen test is a good interview example. |
 | 4 | Test Firestore security rules with the emulator? | **Yes** | The trip state machine is enforced partly by rules. "I tested that a rider can't mark a trip completed" is a strong answer. |
 | 5 | Prettier? | **Yes** | Zero-config formatting keeps diffs small and commits readable. |
-| 6 | `@stripe/stripe-react-native` on the client, or a hosted Checkout page? | **The RN SDK (PaymentSheet)** | Native UI, and it is what a rideshare app actually ships. |
+| 6 | `@stripe/stripe-react-native` on the client, or a hosted Checkout page? | **The RN SDK (PaymentSheet)** (**decided 2026-12-08**) | Native UI, and it is what a rideshare app actually ships. |
 | 7 | Who writes `trips.etaSeconds`: `getRoute`, or a dedicated `refreshTripEta` function? | **`refreshTripEta`** (**decided 2026-12-08**) | Keeps `getRoute` free of side effects, and only the assigned driver can trigger an ETA write. See [[Backend]]. |
 | 8 | `simulateDriver`: callable or scheduled? | **Callable** (started per trip) | It steps along the route every ~5 s; a scheduled function runs at most once a minute. |
-| 9 | Input validation library in Cloud Functions? | **zod** | Typed schemas, readable errors, and the app can reuse the same schemas. |
-| 10 | Cloud Functions region? | **Same region as the Firestore database** (set at project creation; `us-central1` is the default) | Cross-region calls add latency and network egress cost. |
+| 9 | Input validation library in Cloud Functions? | **zod** (**decided 2026-12-08**) | Typed schemas, readable errors, and the app can reuse the same schemas. |
+| 10 | Cloud Functions region? | **`us-central1` for both Firestore and Cloud Functions** (**decided 2026-12-08**) | Same region, so no cross-region latency or egress cost. The Firestore location is chosen when the database is created and can't be changed later; `us-central1` is the Functions default, so no per-function region config is needed. |
 | 11 | Final fare: charge the upfront estimate, or recompute from actual distance and time? | **Upfront pricing** (final = estimate) (**decided 2026-12-08**) | A manual capture can't exceed the authorized amount, so a higher metered fare would fail. Upfront pricing is also what riders see in major rideshare apps. See [[Complete_Trip]]. |
 
 Each answer becomes a note in `Decisions/` once that folder exists.

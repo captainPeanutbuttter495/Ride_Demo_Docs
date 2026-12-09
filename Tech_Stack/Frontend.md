@@ -21,8 +21,8 @@ The mobile app: Expo SDK 58, Expo Router, TypeScript, `react-native-maps` and `e
 | **react-native-maps** | Map, markers, polyline | De facto standard; uses Google Maps on Android; included in Expo Go | Mapbox: needs a dev build and a separate account |
 | **expo-location** | Permissions, current position, `watchPositionAsync` | Expo-maintained, works in Expo Go for foreground use | `react-native-geolocation-service`: needs native setup |
 | **expo-task-manager** *(planned)* | Background location task for drivers | Required by `startLocationUpdatesAsync` | — |
-| **Firebase JS SDK** *(open decision)* | Auth + Firestore listeners from the app | Works in Expo Go | `@react-native-firebase`: native, needs a dev build |
-| **@stripe/stripe-react-native** *(planned)* | PaymentSheet in test mode | Native card UI; secret stays on the server | Hosted Checkout in a WebView |
+| **Firebase JS SDK** (decided 2026-12-08) | Auth + Firestore listeners from the app | Works in Expo Go | `@react-native-firebase`: native, needs a dev build |
+| **@stripe/stripe-react-native** (PaymentSheet, decided 2026-12-08) | PaymentSheet in test mode | Native card UI; secret stays on the server | Hosted Checkout in a WebView |
 
 ---
 

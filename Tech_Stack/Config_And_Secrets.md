@@ -16,7 +16,7 @@ The one rule: **anything that ships in the app is public.** An APK can be unzipp
 | Value | Secret? | Lives in | Read by |
 |-------|---------|----------|---------|
 | Firebase web config (`apiKey`, `projectId`, …) | **No.** It identifies the project; security rules protect the data | `.env` as `EXPO_PUBLIC_FIREBASE_*` | app |
-| Cloud Functions base URL / region | No | `.env` as `EXPO_PUBLIC_*` | app |
+| Cloud Functions region (`us-central1`, decided 2026-12-08) | No | `.env` as `EXPO_PUBLIC_FUNCTIONS_REGION` | app (`getFunctions(app, region)`) |
 | Stripe publishable key `pk_test_...` | No | `.env` as `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` | app |
 | Google Maps SDK for Android key | Ships in the app, so **restricted** instead | EAS environment variable → `app.config.ts` | native map SDK |
 | Google Routes API key | **Yes** | Secret Manager (`defineSecret`); `functions/.secret.local` for the emulator | Cloud Functions |

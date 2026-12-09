@@ -21,11 +21,12 @@ Everything else (live trip status, driver location) flows **directly between the
 
 | Technology | Purpose | Why |
 |-----------|---------|-----|
-| Cloud Functions 2nd gen | HTTPS + callable functions, Firestore triggers | Same project as Auth and Firestore; verifies Firebase ID tokens for me; scales to zero |
+| Cloud Functions 2nd gen, region `us-central1` (decided 2026-12-08) | HTTPS + callable functions, Firestore triggers | Same project as Auth and Firestore; verifies Firebase ID tokens for me; scales to zero |
 | TypeScript | Same language as the app | Shared types (`Trip`, `TripStatus`) and shared pure logic (fare, state machine) |
 | `firebase-admin` 14.x | Server-side Firestore writes | Bypasses security rules, so the server is the only writer of protected fields |
 | `firebase-functions` 7.x | Function definitions, `defineSecret` | Secrets come from Google Secret Manager, not from `.env` in production |
 | `stripe` 23.x | PaymentIntents, webhook signature check | Official Node SDK |
+| `zod` (decided 2026-12-08) | Validate every function's input | Typed schemas and readable error messages; the app can reuse the same schemas |
 | Firebase Emulator Suite | Local Auth, Firestore, Functions | Free, offline, resettable; the whole demo can run without deploying |
 
 **Rejected:** a Node/Express server on Vercel or Render. It is fine technically, but it would need its own auth (verifying Firebase tokens by hand), its own secrets setup, and a second deploy target.
