@@ -48,7 +48,7 @@ Full contracts (inputs, outputs, errors, auth checks) live in [[API_Endpoints/RE
 | `completeTrip` | callable | Complete the trip and capture the payment | [[Complete_Trip]] |
 | `stripeWebhook` | HTTPS | Signed Stripe events → payment status | [[Stripe_Webhook]] |
 | `cancelStaleRequests` | scheduled | Cancel requests no driver accepted | [[Cancel_Stale_Requests]] |
-| `simulateDriver` *(planned)* | callable *(open decision)* | Fake driver for solo demos | [[Simulate_Driver]] |
+| `simulateDriver` *(planned, later phase)* | callable, rider-started (decided 2026-12-08) | Fake driver for solo demos; built after the two-phone flow works | [[Simulate_Driver]] |
 
 **Decided 2026-12-08: `refreshTripEta` writes `trips.etaSeconds`.** `getRoute` stays a read-only preview, because riders use it before a trip exists, and the ETA write gets its own check that only the assigned driver can trigger it. Rejected: having `getRoute` also write the ETA (a preview with side effects), and a Firestore trigger on every `driverLocations` write (a Routes API call per location ping).
 
