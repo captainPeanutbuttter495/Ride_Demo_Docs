@@ -35,7 +35,7 @@ erDiagram
         timestamp updatedAt "server timestamp"
     }
     TRIPS {
-        string tripId PK "auto id, created by requestRide"
+        string tripId PK "requestId from the app, used by requestRide"
         string riderId FK "ref users"
         string riderName "denormalized from users"
         string driverId FK "ref users, null while searching"
@@ -105,7 +105,7 @@ Everything in this diagram is *(planned)*.
 | Collection | Path | Doc ID | One document per | Written by | Read by | Notes |
 |------------|------|--------|------------------|------------|---------|-------|
 | Users | `users/{uid}` | Auth uid | signed-in user | the user (`role`, `displayName`); functions (`activeTripId`, `stripeCustomerId`) | the user | [[Users_Model]] |
-| Trips | `trips/{tripId}` | auto ID | ride request | **Cloud Functions only** | the trip's rider and driver; drivers see `searching` trips only once `payment.status` is `requires_capture` | [[Trips_Model]], [[Trips_State_Machine]] |
+| Trips | `trips/{tripId}` | the app's `requestId` (one per tap, reused on retry) | ride request | **Cloud Functions only** | the trip's rider and driver; drivers see `searching` trips only once `payment.status` is `requires_capture` | [[Trips_Model]], [[Trips_State_Machine]] |
 | Status History | `trips/{tripId}/statusHistory/{entryId}` | auto ID | status change | **Cloud Functions only** | the trip's rider and driver | [[Status_History_Model]] |
 | Driver Locations | `driverLocations/{driverUid}` | driver uid | driver | that driver only (throttled); functions (`activeTripId`) | the driver; the rider on that driver's active trip | [[Driver_Locations_Model]] |
 | Stripe Events | `stripeEvents/{eventId}` | Stripe `evt_` ID | processed webhook event | `stripeWebhook` only | nobody (server only) | [[Stripe_Events_Model]] |
@@ -127,9 +127,9 @@ The rule of thumb: **the client writes only what it alone knows** (its own role,
 | `trips.driverId` + `accepted` | functions | `updateTripStatus` | Transaction stops two drivers accepting the same trip |
 | `arrived`, `in_progress`, rider/driver cancel | functions | `updateTripStatus` | Only legal transitions ([[Trips_State_Machine]]) |
 | `completed`, `fare.finalCents`, capture | functions | `completeTrip` | Moves money |
-| System cancel (`no_driver`, `payment_not_authorized`) | functions | `cancelStaleRequests` (scheduled, every minute) | No user is present to do it |
+| System cancel (`no_driver`, `payment_not_authorized`) | functions | `cancelStaleRequests` (scheduled, every minute); `stripeWebhook` on a declined card while `searching` | No user is present to do it |
 | `trips.etaSeconds`, `etaUpdatedAt` | functions | `refreshTripEta` (only the assigned driver may call it; server-side minimum interval), plus the first ETA on accept | Routes API key is server-only. `getRoute` stays a read-only preview. |
-| `trips.payment.status` | functions | `requestRide` (`requires_payment_method`), `stripeWebhook` (`requires_capture` and later), `completeTrip`, cancels | Comes from Stripe. Drivers see a trip only once it is `requires_capture`. |
+| `trips.payment.status` | functions | `requestRide` (`requires_payment_method`), `stripeWebhook` (`requires_capture`, plus a backup write of every later value), `completeTrip` (`succeeded` / `failed`), cancels (`canceled`) | Comes from Stripe. Each function writes the new value only **after** its Stripe call succeeds. Order `requires_payment_method` < `requires_capture` < `succeeded` / `canceled` / `failed`; never moves backwards. Drivers see a trip only once it is `requires_capture`. |
 | `statusHistory/*` | functions | same transaction as each status change | Audit trail must be trustworthy |
 | `driverLocations/{uid}` position fields | client (driver) | — | High-frequency; a function hop would add latency and cost |
 | `driverLocations.activeTripId` | functions | `updateTripStatus` (accept, cancel), `completeTrip` | Drives the rider's read permission |
@@ -159,7 +159,7 @@ The rule of thumb: **the client writes only what it alone knows** (its own role,
 | Trip writes | ~7 | create, payment authorized (`requires_capture`), accepted, arrived, in_progress, completed, payment `succeeded` |
 | Status history writes | ~5 | one per transition |
 | ETA writes | ≤ 40 | `refreshTripEta`: client asks every 30 s *and* after 200 m; server minimum 20 s |
-| Driver location writes | **~240** (vs 1,200 unthrottled) | every 5 s *and* at least 20 m moved, see [[Database]] |
+| Driver location writes | **~240** (vs 1,200 unthrottled) | (every 5 s *and* at least 20 m moved) *or* a 30 s heartbeat, see [[Driver_Locations_Model]]. An idle online driver adds about 2 writes a minute. |
 | Rider listener reads | ~240 + ~47 | one read per location write, one per trip update |
 | Driver listener reads | ~47 | trip doc updates |
 | Stripe events | ~2 to 3 | per event: 1 read (existence check) + 1 write (event doc); its trip update is counted under trip writes |
@@ -186,6 +186,10 @@ None. Everything is either in **Decided** below or deferred to **Known Gaps Befo
 | Fare formula | `max(600, 250 + 120 per km + 30 per minute)`, integer USD cents ([[05-Code]]) | 2026-12-08 |
 | Shared pure logic | `src/lib/` in the app (state machine, throttle, fare), copied to `functions/src/shared/` by a prebuild script; no npm workspace | 2026-12-08 |
 | Stale online drivers | A driver whose `driverLocations.updatedAt` is more than 60 s old is treated as offline: a read-side rule only, used by the rider's screen and by the accept check in `updateTripStatus`. No scheduled cleanup. | 2026-12-08 |
+| `payment.status` writer | The function writes the new status only after its Stripe call succeeds; `stripeWebhook` writes the same value as a backup and never moves it backwards (`requires_payment_method` < `requires_capture` < `succeeded` / `canceled` / `failed`, last three terminal). A failed Stripe cancel leaves the status, is logged and is fixed by hand. | 2026-12-08 |
+| Declined card while `searching` | Cancelled on the first decline by `stripeWebhook` (`cancelledBy: 'system'`, `cancelReason: 'payment_not_authorized'`). `failed` now means only a failed capture in `completeTrip`. | 2026-12-08 |
+| `requestRide` retries | The app sends a `requestId` (one per tap, reused on retry), used as the trip doc ID. A retry returns the existing trip. Stripe customer idempotency key `'customer-' + uid`. | 2026-12-08 |
+| Driver heartbeat | While online, the driver app writes `driverLocations` at least every 30 s even when not moving, so a parked driver stays inside the 60 s rule. | 2026-12-08 |
 | Unpaid requests | `payment.status` starts as `requires_payment_method`. Drivers see a `searching` trip only once it is `requires_capture`. | 2026-12-08 |
 
 

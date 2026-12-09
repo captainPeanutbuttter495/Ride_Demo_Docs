@@ -75,14 +75,15 @@ export interface DriverLocationDoc {
 
 ## Throttling (client side)
 
-The driver app writes only when **both** are true (pure function `shouldSendLocation()` in `src/lib/throttle.ts`, unit tested):
+The driver app writes when **(at least 5 s *and* at least 20 m since the last write) *or* at least 30 s since the last write** (pure function `shouldSendLocation()` in `src/lib/throttle.ts`, unit tested). The 30 s part is a heartbeat, decided 2026-12-08:
 
 | Condition | Value | Why |
 |-----------|-------|-----|
 | Time since last write | ≥ 5 s | Caps writes at 12/min even at highway speed |
-| Distance since last write | ≥ 20 m | No writes while stopped at a light |
+| Distance since last write | ≥ 20 m | No movement writes while stopped at a light |
+| Heartbeat: time since last write | ≥ 30 s, even without moving | Keeps a parked online driver inside the 60 s offline rule. About 2 writes a minute while idle. |
 
-Result: about **240 writes per 20-minute trip instead of 1,200** (numbers from [[Database]]). The security rules add a server-side backstop (≥ 4 s) in case a client ignores the throttle; see [[Driver_Locations_Security_Rules]].
+Result: about **240 writes per 20-minute trip instead of 1,200** (numbers from [[Database]]). The heartbeat guarantees at least 40 writes per 20 minutes, which is already covered by the moving estimate. An idle online driver costs about 120 writes an hour. The security rules add a server-side backstop (≥ 4 s) in case a client ignores the throttle; see [[Driver_Locations_Security_Rules]].
 
 ---
 

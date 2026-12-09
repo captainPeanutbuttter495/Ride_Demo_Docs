@@ -18,7 +18,7 @@ One document per ride request: the center of the data model. Both apps render th
 | | |
 |---|---|
 | Path | `trips/{tripId}` |
-| Doc ID | Auto ID, created by `requestRide` |
+| Doc ID | The app's `requestId` (one per Request Ride tap, reused on retry), used by `requestRide` as the trip ID. A retried request returns the existing trip and creates nothing. |
 | Subcollection | `statusHistory/{entryId}`, see [[Status_History_Model]] |
 | Lifetime | Kept after `completed` / `cancelled` for history and the Trip Complete screen. How long trips (with their pickup and dropoff locations) are kept is a **Known gap, to settle before a Play Store submission** (not built for the demo; see [[Database_Overview\|Data Model]]). |
 
@@ -32,20 +32,20 @@ One document per ride request: the center of the data model. Both apps render th
 | `riderName` | string | yes | `requestRide` | Copied from `users.displayName` so the driver never reads the rider's user doc |
 | `driverId` | string (FK `users`) \| null | yes | `updateTripStatus` (accept) | `null` while `searching` |
 | `driverName` | string \| null | yes | `updateTripStatus` (accept) | Denormalized, same reason. If the driver cancels after accepting, `driverId` and `driverName` are **kept** (the trip records who cancelled). |
-| `status` | `TripStatus` | yes | functions | See [[Trips_State_Machine]] |
+| `status` | `TripStatus` | yes | `requestRide`, `updateTripStatus`, `completeTrip`, `cancelStaleRequests`, `stripeWebhook` (declined card while `searching`) | See [[Trips_State_Machine]] |
 | `pickup` | `{ location: GeoPoint, address: string }` | yes | `requestRide` | Rider's position at request time |
 | `dropoff` | `{ location: GeoPoint, address: string }` | yes | `requestRide` | Tapped on the map |
 | `route` | `{ polyline: string, distanceMeters: number, durationSeconds: number }` | yes | `requestRide` | From the Routes API (pickup to dropoff). `polyline` is Google's encoded polyline. |
 | `fare` | `{ estimateCents: number, finalCents: number \| null, currency: 'usd' }` | yes | `requestRide`, `completeTrip` | Integer cents. Formula: `max(600, 250 + 120 per km + 30 per minute)` from `route` (see [[05-Code]]). **Upfront pricing:** the estimate is computed at request, and `completeTrip` sets `finalCents = estimateCents`. The capture can never exceed the hold. |
 | `etaSeconds` | number \| null | yes | `updateTripStatus` (accept, start), `refreshTripEta` | To pickup while `accepted` (set on accept), `0` on `arrived`, to dropoff while `in_progress` (set on start), `null` on complete or cancel. Accept and start use the shared ETA helper; if its Routes call fails, the transition still succeeds with `null`. Only the assigned driver can call `refreshTripEta`, and the server enforces a minimum interval using `etaUpdatedAt`. |
 | `etaUpdatedAt` | timestamp \| null | yes | functions | Lets the app count down between refreshes |
-| `payment` | `{ paymentIntentId: string, status: PaymentStatus }` | yes | `requestRide`, `stripeWebhook`, `completeTrip`, cancels | `requires_payment_method` when created (the app hasn't confirmed the card yet). `requires_capture` once the hold is authorized (`amount_capturable_updated` webhook); **only then can drivers see the trip**. Then `succeeded`, `canceled` or `failed`. |
-| `cancelledBy` | `'rider' \| 'driver' \| 'system'` \| null | yes | cancel paths | `system` = `cancelStaleRequests` |
-| `cancelReason` | string \| null | yes | cancel paths | e.g. `no_driver`, `payment_not_authorized`, `rider_cancelled` |
+| `payment` | `{ paymentIntentId: string, status: PaymentStatus }` | yes | `requestRide`, `completeTrip`, the cancel paths, `stripeWebhook` (backup) | `requires_payment_method` when created (the app hasn't confirmed the card yet). `requires_capture` once the hold is authorized (`amount_capturable_updated` webhook); **only then can drivers see the trip**. Then `succeeded` (capture), `canceled` (cancel) or `failed` (a failed capture in `completeTrip` only). **Writer rule:** the function writes the new status only **after** its Stripe call succeeds; `stripeWebhook` writes the same value again as a backup. Order: `requires_payment_method` < `requires_capture` < `succeeded` / `canceled` / `failed`; the last three are terminal and none overwrites another, so nothing ever moves backwards. If a Stripe cancel fails, the status stays as it was, is logged, and is fixed by hand. |
+| `cancelledBy` | `'rider' \| 'driver' \| 'system'` \| null | yes | `updateTripStatus`, `cancelStaleRequests`, `stripeWebhook` | `system` = `cancelStaleRequests` (timeout) or `stripeWebhook` (card declined while `searching`) |
+| `cancelReason` | string \| null | yes | `updateTripStatus`, `cancelStaleRequests`, `stripeWebhook` | e.g. `no_driver`, `payment_not_authorized`, `rider_cancelled` |
 | `isSimulated` | boolean | yes | `requestRide` | `true` when the demo driver (`simulateDriver`, a rider-started callable, *(later phase)*) serves it. `false` until that phase ships. |
 | `requestExpiresAt` | timestamp | yes | `requestRide` | `createdAt + 2 min`. `cancelStaleRequests` cancels `searching` trips past it. **Known limitation:** the clock starts before the card is authorized and is not reset at authorization, so time spent in PaymentSheet shortens the driver search. |
 | `createdAt` | timestamp | yes | `requestRide` | Server timestamp |
-| `acceptedAt`, `arrivedAt`, `startedAt`, `completedAt`, `cancelledAt` | timestamp \| null | yes | the function doing that transition | One per milestone, for the receipt and analytics |
+| `acceptedAt`, `arrivedAt`, `startedAt`, `completedAt`, `cancelledAt` | timestamp \| null | yes | the function doing that transition (`cancelledAt` also by `stripeWebhook`) | One per milestone, for the receipt and analytics |
 | `updatedAt` | timestamp | yes | every write | Server timestamp |
 
 ```ts
@@ -132,7 +132,7 @@ erDiagram
     DRIVER_LOCATIONS |o--o| TRIPS : "activeTripId"
 
     TRIPS {
-        string tripId PK "auto id"
+        string tripId PK "requestId from the app"
         string riderId FK "ref users"
         string driverId FK "ref users, null while searching"
         string status "TripStatus"

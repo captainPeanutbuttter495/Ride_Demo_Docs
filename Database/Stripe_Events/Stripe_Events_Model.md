@@ -28,7 +28,7 @@ One document per Stripe webhook event that `stripeWebhook` has processed. Its on
 
 | Field | Type | Required | Written by | Notes |
 |-------|------|----------|------------|-------|
-| `type` | string | yes | `stripeWebhook` | `payment_intent.amount_capturable_updated` → trip `payment.status = requires_capture` (the trip becomes visible to drivers); `payment_intent.succeeded` → `succeeded`; `payment_intent.payment_failed` → `failed`; `payment_intent.canceled` → `canceled` |
+| `type` | string | yes | `stripeWebhook` | `payment_intent.amount_capturable_updated` → `requires_capture` (the trip becomes visible to drivers); `payment_intent.succeeded` → `succeeded` (backup of `completeTrip`'s write); `payment_intent.canceled` → `canceled` (backup of the cancel path's write); `payment_intent.payment_failed` on a `searching` trip → **cancel the trip** (`cancelledBy: 'system'`, `cancelReason: 'payment_not_authorized'`, then cancel the PaymentIntent), not `failed`. `failed` is written only by `completeTrip` after a failed capture. Ranking: `requires_payment_method` < `requires_capture` < `succeeded` / `canceled` / `failed`; the last three are terminal, and the webhook never moves a status backwards. |
 | `paymentIntentId` | string | yes | `stripeWebhook` | `pi_...` |
 | `tripId` | string (FK `trips`) \| null | yes | `stripeWebhook` | From the PaymentIntent's `metadata.tripId`, set by `requestRide`. `null` if missing or the trip isn't found: the event is still recorded and the webhook returns 200. |
 | `livemode` | boolean | yes | `stripeWebhook` | Always `false` in this project (test mode). A `true` value is rejected. |
@@ -123,7 +123,7 @@ All *(planned)*. The Stripe API itself is an external system and isn't drawn her
 ## Talking Points
 
 - **At-least-once delivery** is normal for webhooks (Stripe, GitHub, Shopify). The handler has to be idempotent; storing the event ID is the standard way.
-- **Why not just check `trips.payment.status`?** Events can arrive out of order (`succeeded` before `amount_capturable_updated`). Recording each event ID is independent of order.
+- **Why not just check `trips.payment.status`?** That would only tell you the status, not whether *this* event was handled. Events can also arrive out of order (`succeeded` before `amount_capturable_updated`). The event-ID doc handles duplicates, and the status ranking (`requires_payment_method` < `requires_capture` < `succeeded` / `canceled` / `failed`) handles order: a late, lower-ranked event never overwrites a later status.
 - **TTL** deletes old docs automatically, so the collection doesn't grow forever. Each delete is billed like a normal delete, but no code is needed.
 
 ---
