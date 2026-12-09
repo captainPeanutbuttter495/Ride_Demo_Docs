@@ -162,13 +162,13 @@ sequenceDiagram
     DB-)RA: Cancelled
 ```
 
-Cancelling is allowed only from the statuses listed in [[Trips_State_Machine]]. A system cancel sets `cancelledBy: 'system'` with `no_driver` or `payment_not_authorized`. Detail: [[Update_Trip_Status]], [[Cancel_Stale_Requests]].
+Cancelling is allowed only from the statuses listed in [[Trips_State_Machine]]. A request expires **2 minutes after creation** (`requestExpiresAt`); authorizing the card does not reset the clock. A system cancel sets `cancelledBy: 'system'` with `no_driver` or `payment_not_authorized`. Detail: [[Update_Trip_Status]], [[Cancel_Stale_Requests]].
 
 ### Legend (all flows)
 
 - `->>` call or write · `-->>` response · `-)` async push (listener or webhook)
 - Blue `rect` = the step the flow is about, or one transaction · gray `rect` = a separate phase
-- Driver **decline** is not drawn: it's an open decision in [[Database_Overview|Data Model]] (leaning towards hiding the card locally, with no backend call)
+- Driver **decline** is not drawn because it never leaves the phone: the app hides the request card locally. No endpoint, no field, no transition (decided 2026-12-08)
 
 ## Related Notes
 

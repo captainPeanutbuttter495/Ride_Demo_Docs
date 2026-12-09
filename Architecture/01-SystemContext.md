@@ -45,7 +45,7 @@ flowchart TD
 | Actor | Device | Goals | Status |
 |-------|--------|-------|--------|
 | **Rider** | A friend's Android phone | Pick a destination, see the route, ETA and fare, request a ride, watch the driver's live location and ETA, pay | Core |
-| **Driver** | My Android phone | Go online, accept or decline requests, navigate to pickup then dropoff, mark Arrived / Start / Complete | Core |
+| **Driver** | My Android phone | Go online, accept requests (or decline: the app just hides the card, nothing is sent), navigate to pickup then dropoff, mark Arrived / Start / Complete | Core |
 
 Both real users sign in anonymously and pick a role on the first screen. Same app, two roles.
 

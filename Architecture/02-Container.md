@@ -105,7 +105,7 @@ flowchart TD
 | Relationship | Protocol | Purpose |
 |-------------|----------|---------|
 | App ↔ Functions | Callables | The only way to change a trip or move money |
-| App ↔ Firestore | SDK + rules | Reads via listeners; writes only to the user's own doc and the driver's own location |
+| App ↔ Firestore | SDK + rules | Reads via listeners; writes only to the user's own doc and the driver's own location. A driver's location is readable only by the rider on that driver's active trip (no nearby-cars view; geo queries are a later phase) |
 | App ↔ Routes API | **none** | The Routes key is billable and secret; only functions call it |
 | App ↔ Stripe secret API | **none** | The app holds only the publishable key and a per-intent client secret |
 | Rider app ↔ Driver app | **none directly** | They see each other only through the trip and `driverLocations` docs |
