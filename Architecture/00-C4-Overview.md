@@ -84,7 +84,7 @@ Diagram types:
 | Drivers only see a trip once the card hold is confirmed: the webhook (`amount_capturable_updated`) moves payment to `requires_capture` | Dynamic | Request ride sequence |
 | A request no driver accepts is cancelled by the server (`cancelledBy: 'system'`), and the card hold is released | Container (L2), Component – Functions (L3b) | Cloud Scheduler → `cancelStaleRequests` (every minute) |
 | Stripe webhooks are signature-verified and deduplicated by event ID | Component – Functions (L3b) | `stripeWebhook` → `stripeEvents` |
-| Two real users for the demo (a friend rides and watches my live location and ETA); the simulated driver is an optional fallback | Context (L1) | Dashed simulated driver |
+| Two real users for the demo (a friend rides and watches my live location and ETA). The simulated driver is a later-phase callable the rider starts, not a separate actor (#8) | Context (L1), Component – Functions (L3b) | Two actors at L1; dashed `simulateDriver` at L3b |
 | EAS builds, background location and the Play Store release come after the Expo Go phases | Context (L1), Container (L2) | Dashed gray nodes |
 
 ## Related Notes

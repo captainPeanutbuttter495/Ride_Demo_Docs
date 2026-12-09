@@ -20,7 +20,7 @@ flowchart TD
             updateTripStatus["<b>updateTripStatus</b><br/>accept · arrived · start · cancel"]
             completeTrip["<b>completeTrip</b><br/>completed + capture"]
             refreshTripEta["<b>refreshTripEta</b><br/>assigned driver only"]
-            simulateDriver["<b>simulateDriver</b><br/><i>(open decision #8)</i>"]
+            simulateDriver["<b>simulateDriver</b><br/><i>(later phase)</i><br/>rider-started demo driver"]
         end
         stripeWebhook["<b>stripeWebhook</b><br/>onRequest, raw body"]
         cancelStale["<b>cancelStaleRequests</b><br/>onSchedule, every minute"]
@@ -46,6 +46,8 @@ flowchart TD
     app --> completeTrip
     app --> refreshTripEta
     app -.-> simulateDriver
+    simulateDriver -.-> sm
+    simulateDriver -.-> repo
     stripeIn --> stripeWebhook
     sched --> cancelStale
 
@@ -107,7 +109,7 @@ flowchart TD
 - **Dark blue** = the app (the only caller of the callables)
 - **Blue** = functions and shared modules I build
 - **Gray** = Firebase-managed or external systems
-- **Gray, dashed** = open decision (`simulateDriver`, #8)
+- **Gray, dashed** = later phase (`simulateDriver`, decision #8: kept, rider-started callable)
 - **Dashed arrow to Secret Manager** = secret read at cold start via `defineSecret`
 
 ## Functions
@@ -121,7 +123,7 @@ flowchart TD
 | `refreshTripEta` | `onCall` | assigned driver | `etaSeconds`, `etaUpdatedAt` (server minimum interval 20 s) | Routes API | [[Refresh_Trip_Eta]] |
 | `stripeWebhook` | `onRequest` | Stripe | `stripeEvents/{evt_id}`, `trips.payment.status` | — | [[Stripe_Webhook]] |
 | `cancelStaleRequests` | `onSchedule` (every minute) | Cloud Scheduler | `cancelled` (`cancelledBy: 'system'`), statusHistory, clears `activeTripId` | Stripe (cancel) | [[Cancel_Stale_Requests]] |
-| `simulateDriver` *(open decision #8)* | `onCall` (recommended) | rider demo toggle | `driverLocations` with `isSimulated` | Routes API | [[Simulate_Driver]] |
+| `simulateDriver` *(later phase, #8)* | `onCall` | rider (demo toggle) | drives the trip: `driverLocations` and status changes with `isSimulated`, via Admin SDK and the shared transition code | Routes API | [[Simulate_Driver]] |
 
 Shared rules every callable follows (auth check, zod validation, error envelope, region): [[API_Conventions]], [[Error_Envelope]].
 

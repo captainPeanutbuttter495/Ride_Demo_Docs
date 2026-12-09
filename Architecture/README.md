@@ -16,7 +16,7 @@ The notes follow the [C4 model](https://c4model.com/) (Context, Containers, Comp
 | **1** | [[01-SystemContext]] | RideDemo, its two users, and the external systems it depends on |
 | **2** | [[02-Container]] | Mobile app, Cloud Functions, Firestore, Firebase Auth, Secret Manager |
 | **3a** | [[03-Component-App]] | Expo Router screens, feature modules, hooks, services, pure logic |
-| **3b** | [[04-Component-Functions]] | `getRoute`, `requestRide`, `refreshTripEta`, `updateTripStatus`, `completeTrip`, `stripeWebhook`, `cancelStaleRequests` |
+| **3b** | [[04-Component-Functions]] | `getRoute`, `requestRide`, `refreshTripEta`, `updateTripStatus`, `completeTrip`, `stripeWebhook`, `cancelStaleRequests`, `simulateDriver` *(later phase)* |
 | **4** | [[05-Code]] | Entity-level data summary, throttle rule, fare formula, transition check |
 | **Dyn** | [[06-Dynamic-Diagrams]] | Request, accept, live location + ETA, complete + capture, cancel |
 

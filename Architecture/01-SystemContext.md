@@ -11,7 +11,6 @@ RideDemo as one box: who uses it, and which outside systems it depends on. Fireb
 flowchart TD
     rider["<b>Rider</b><br/>A friend, on their own Android phone<br/>Requests a ride, watches the driver arrive"]
     driver["<b>Driver</b><br/>Me, on my Android phone<br/>Goes online, accepts, drives the trip"]
-    sim["<b>Simulated driver</b><br/><i>(optional fallback)</i><br/>Drives the route for solo demos"]
 
     ridedemo["<b>RideDemo</b><br/>Mini rideshare app + Firebase backend<br/>Maps, routing, live ETA, trip lifecycle, payments"]
 
@@ -21,7 +20,6 @@ flowchart TD
 
     rider -->|"requests rides, watches<br/>live location + ETA"| ridedemo
     driver -->|"accepts trips,<br/>streams location"| ridedemo
-    sim -.->|"same calls as a driver"| ridedemo
     ridedemo -->|"renders map tiles;<br/>computes routes (server-side key)"| gmaps
     ridedemo -->|"authorizes and captures<br/>card payments"| stripe
     stripe -->|"payment events (webhook)"| ridedemo
@@ -29,7 +27,6 @@ flowchart TD
 
     style rider fill:#08427B,color:#fff,stroke:#073B6F
     style driver fill:#08427B,color:#fff,stroke:#073B6F
-    style sim fill:#999,color:#fff,stroke:#888,stroke-dasharray: 5 5
     style ridedemo fill:#1168BD,color:#fff,stroke:#0B4884
     style gmaps fill:#999,color:#fff,stroke:#888
     style stripe fill:#999,color:#fff,stroke:#888
@@ -41,7 +38,7 @@ flowchart TD
 - **Dark blue** = people (rider, driver)
 - **Strong blue** = RideDemo, the system I build
 - **Gray** = external systems
-- **Gray, dashed** = later phase or optional (simulated driver, Play Store release)
+- **Gray, dashed** = later phase (Play Store release)
 
 ## Actors
 
@@ -49,9 +46,10 @@ flowchart TD
 |-------|--------|-------|--------|
 | **Rider** | A friend's Android phone | Pick a destination, see the route, ETA and fare, request a ride, watch the driver's live location and ETA, pay | Core |
 | **Driver** | My Android phone | Go online, accept or decline requests, navigate to pickup then dropoff, mark Arrived / Start / Complete | Core |
-| **Simulated driver** | Script or demo mode | Let one person demo the whole flow | Optional fallback (later phase) |
 
 Both real users sign in anonymously and pick a role on the first screen. Same app, two roles.
+
+**Simulated driver (later phase, decision #8):** not an actor. It is a demo mode *inside* RideDemo: the rider starts it with one callable, `simulateDriver`, which drives the trip with Admin SDK writes and the shared transition code. It is drawn at [[04-Component-Functions|Level 3b]]; contract in [[Simulate_Driver]].
 
 ## External Systems
 
