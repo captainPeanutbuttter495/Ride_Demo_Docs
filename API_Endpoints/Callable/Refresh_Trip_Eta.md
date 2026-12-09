@@ -28,6 +28,16 @@ The assigned driver's app calls it on its ETA throttle. The function recomputes 
 
 ---
 
+## Caller and Auth Check
+
+| Check | Failure |
+|-------|---------|
+| Signed in | `unauthenticated / not_signed_in` |
+| Trip exists | `not-found / trip_not_found` |
+| Caller is the trip's `driverId` (the rider can't trigger a Routes call) | `permission-denied / not_trip_participant` |
+
+---
+
 ## Request / Response
 
 ```ts
@@ -40,6 +50,10 @@ export interface RefreshTripEtaOutput {
 ```
 
 The app sends **no coordinates**. The origin is `driverLocations/{driverId}.location`, which the driver already writes. Two sources of position could disagree, and a client-sent origin could be faked.
+
+## Validation
+
+- `tripId`: non-empty string, ≤ 128 chars. Any other field is stripped.
 
 ---
 
@@ -58,7 +72,7 @@ The server check uses the existing `etaUpdatedAt`, so no new field is needed. 20
 
 1. `requireAuth`, validate.
 2. Read the trip (`trip_not_found`). The caller must be `driverId` (`not_trip_participant`).
-3. `status` must be `accepted` or `in_progress`; anything else → `illegal_transition` with `from: status`. `arrived` is rejected because the ETA there is 0, set by [[Update_Trip_Status]].
+3. `status` must be `accepted` or `in_progress`; anything else → `failed-precondition / eta_not_available` with `status`. This is not a transition, so it doesn't use `illegal_transition`. `arrived` is rejected because the ETA there is 0, set by [[Update_Trip_Status]].
 4. Throttle check on `etaUpdatedAt`.
 5. Read `driverLocations/{driverId}.location`; destination = `pickup` (accepted) or `dropoff` (in_progress).
 6. Routes API with field mask `routes.duration` only (cheapest). Failure → `routes_unavailable`, nothing written.
@@ -70,7 +84,7 @@ The ETA computation (steps 5–6) is the shared helper `computeEta(trip, driverL
 
 ## Outcomes
 
-`200 { etaSeconds, etaUpdatedAt }` · `unauthenticated/not_signed_in` · `invalid-argument/validation_error` · `not-found/trip_not_found` · `permission-denied/not_trip_participant` · `failed-precondition/illegal_transition` · `resource-exhausted/eta_throttled` · `unavailable/routes_unavailable`. See [[Error_Envelope]].
+`200 { etaSeconds, etaUpdatedAt }` · `unauthenticated/not_signed_in` · `invalid-argument/validation_error` · `not-found/trip_not_found` · `permission-denied/not_trip_participant` · `failed-precondition/eta_not_available` · `resource-exhausted/eta_throttled` · `unavailable/routes_unavailable`. See [[Error_Envelope]].
 
 ---
 
@@ -112,6 +126,28 @@ sequenceDiagram
 | A. `getRoute` writes the ETA when given a `tripId` | Mixes a read-only preview with a permission-checked write |
 | Firestore trigger on `driverLocations` writes | One Routes API call per location ping (~240 per trip) unless the throttle is rebuilt on the server |
 | The app computes and writes the ETA | Needs the Routes key in the app, and the rules deny client writes to `trips` |
+
+---
+
+## Example
+
+```json
+// request (driver app, 30 s and 200 m after the last call)
+{ "tripId": "Tq7vB2nXc9" }
+// response
+{ "etaSeconds": 420, "etaUpdatedAt": "2026-12-10T18:14:02Z" }
+// called again 10 s later
+{ "code": "resource-exhausted", "message": "ETA was refreshed recently.",
+  "details": { "reason": "eta_throttled", "retryAfterSeconds": 10 } }
+```
+
+---
+
+## Talking Points
+
+- "Why a function and not a trigger on location writes?" A trigger would run a paid Routes call on every location ping. The client throttle plus a server minimum keeps it to about 40 calls a ride.
+- "Why doesn't the app send its own position?" The server already has it in `driverLocations`, and a client-sent origin could be faked to show a misleading ETA.
+- "Why only the driver?" Each call costs money. The rider watches the ETA through the trip listener instead.
 
 ---
 

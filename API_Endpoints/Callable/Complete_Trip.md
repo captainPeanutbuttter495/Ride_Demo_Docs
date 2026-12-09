@@ -26,6 +26,16 @@ The driver ends the ride. The function sets `completed`, fixes the final fare an
 
 ---
 
+## Caller and Auth Check
+
+| Check | Failure |
+|-------|---------|
+| Signed in | `unauthenticated / not_signed_in` |
+| Trip exists | `not-found / trip_not_found` |
+| Caller is the trip's `driverId` (the rider can't end the ride) | `permission-denied / not_trip_participant` |
+
+---
+
 ## Request / Response
 
 ```ts
@@ -37,6 +47,10 @@ export interface CompleteTripOutput {
   paymentStatus: PaymentStatus;   // 'succeeded' after a successful capture
 }
 ```
+
+## Validation
+
+- `tripId`: non-empty string, ≤ 128 chars. The client sends **no amount**: `finalCents` is computed on the server.
 
 ---
 

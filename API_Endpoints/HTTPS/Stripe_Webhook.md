@@ -113,6 +113,23 @@ sequenceDiagram
 
 ---
 
+## Example
+
+```json
+// POST /stripeWebhook, header Stripe-Signature: t=...,v1=...  (body trimmed)
+{ "id": "evt_3Q1a2B3c4D5e6F7g", "type": "payment_intent.amount_capturable_updated", "livemode": false,
+  "data": { "object": { "id": "pi_3Q1a2B3c4D", "status": "requires_capture",
+                        "metadata": { "tripId": "Tq7vB2nXc9", "riderId": "k3Jd8sQ2xYb9LmN4F2A" } } } }
+// response
+200 { "received": true }
+// same event delivered again
+200 { "reason": "duplicate_event" }
+```
+
+Effect: `stripeEvents/evt_3Q1a2B3c4D5e6F7g` is created, and `trips/Tq7vB2nXc9.payment.status` goes from `requires_payment_method` to `requires_capture`, so the trip now shows in drivers' incoming requests.
+
+---
+
 ## Talking Points
 
 - "Why verify signatures?" Anyone can POST to a public URL. Without the check, a forged `amount_capturable_updated` would show an unpaid trip to drivers.

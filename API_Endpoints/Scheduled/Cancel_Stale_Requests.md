@@ -74,6 +74,22 @@ sequenceDiagram
 
 ---
 
+## Example
+
+Trip `Tq7vB2nXc9`, created 18:05:40, `requestExpiresAt` 18:07:40, the card hold authorized, no driver accepted. The run at 18:08:00:
+
+```json
+// trips/Tq7vB2nXc9 after the run (changed fields)
+{ "status": "cancelled", "cancelledBy": "system", "cancelReason": "no_driver",
+  "cancelledAt": "2026-12-10T18:08:00Z", "payment": { "paymentIntentId": "pi_3Q1a2B3c4D", "status": "requires_capture" } }
+// statusHistory entry
+{ "from": "searching", "to": "cancelled", "byUid": "system", "byRole": "system", "reason": "no_driver" }
+```
+
+Then `paymentIntents.cancel`. The `payment_intent.canceled` webhook moves `payment.status` to `canceled`. Had the rider never confirmed the card, `cancelReason` would be `payment_not_authorized`.
+
+---
+
 ## Talking Points
 
 - "Why a stored `requestExpiresAt` instead of `createdAt + 2 min`?" Firestore queries can't do arithmetic on fields.

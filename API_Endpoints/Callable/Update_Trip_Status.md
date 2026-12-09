@@ -19,9 +19,9 @@ The only way the app changes a trip's status, except completion. It covers accep
 |---|---|
 | Type | Callable (`onCall`) |
 | Called by | Driver (accept, arrive, start, cancel); rider (cancel) |
-| Secrets | `STRIPE_SECRET_KEY` (cancel), `ROUTES_API_KEY` (first ETA on accept) |
+| Secrets | `STRIPE_SECRET_KEY` (cancel), `ROUTES_API_KEY` (ETA on accept and start) |
 | Writes | `trips/{tripId}`, `statusHistory`, `users/{uid}.activeTripId` (rider and driver), `driverLocations/{driverId}.activeTripId` |
-| External | Routes API (accept: first ETA); Stripe `paymentIntents.cancel` (cancel) |
+| External | Routes API (accept: ETA to pickup; start: ETA to dropoff); Stripe `paymentIntents.cancel` (cancel) |
 | State machine | `searching → accepted → arrived → in_progress`; `searching / accepted / arrived → cancelled` |
 
 `completed` is **not** accepted here. It moves money, so it has its own function, [[Complete_Trip]]. `to: 'completed'` → `illegal_transition`.
@@ -45,21 +45,30 @@ export interface UpdateTripStatusOutput {
 
 `cancelledBy` is **never** an input. It comes from the caller's role on the trip.
 
+## Validation
+
+- `tripId`: non-empty string, ≤ 128 chars (Firestore doc ID).
+- `to`: one of the four values above; `'completed'` or anything else → `invalid-argument / validation_error`.
+- `reason`: optional, string ≤ 200 chars, only accepted with `to: 'cancelled'`; sent with any other `to` → `validation_error`.
+
 ---
 
-## Who May Do What
+## Caller and Auth Check: Who May Do What
 
-From the transition table in [[Trips_State_Machine]]:
+Signed in (`not_signed_in`), then per transition, from the transition table in [[Trips_State_Machine]]:
 
 | `to` | From | Caller must be | Extra preconditions | Writes (same transaction) |
 |------|------|----------------|---------------------|---------------------------|
-| `accepted` | `searching` | any user with `role == 'driver'` | `payment.status == 'requires_capture'`; caller has no `activeTripId`; `driverLocations/{uid}.online == true` **and** `updatedAt` within the last 60 s (a stale driver counts as offline, decided 2026-12-08); caller ≠ `riderId` | `driverId`, `driverName` (from `users.displayName`), `acceptedAt`; driver `users.activeTripId`; `driverLocations.activeTripId`; first `etaSeconds` + `etaUpdatedAt` |
+| `accepted` | `searching` | any user with `role == 'driver'` | `payment.status == 'requires_capture'`; caller has no `activeTripId`; `driverLocations/{uid}.online == true` **and** `updatedAt` within the last 60 s (a stale driver counts as offline, decided 2026-12-08) | `driverId`, `driverName` (from `users.displayName`), `acceptedAt`; driver `users.activeTripId`; `driverLocations.activeTripId`; first `etaSeconds` + `etaUpdatedAt` |
 | `arrived` | `accepted` | the assigned driver | — | `arrivedAt`, `etaSeconds: 0` |
-| `in_progress` | `arrived` | the assigned driver | — | `startedAt`; ETA switches to the dropoff (first value computed here) |
-| `cancelled` | `searching` | the rider | — | `cancelledBy: 'rider'`, `cancelReason` (default `rider_cancelled`), `cancelledAt`, `payment.status: 'canceled'`; clear rider `activeTripId` |
-| `cancelled` | `accepted`, `arrived` | the rider or the assigned driver | — | `cancelledBy` = caller's role, `cancelReason` (default `rider_cancelled` / `driver_cancelled`), `cancelledAt`, `payment.status: 'canceled'`; clear both `users.activeTripId` and `driverLocations.activeTripId` |
+| `in_progress` | `arrived` | the assigned driver | — | `startedAt`; `etaSeconds` + `etaUpdatedAt` to the dropoff (first value computed here; `null` if the Routes call failed) |
+| `cancelled` | `searching` | the rider | — | `cancelledBy: 'rider'`, `cancelReason` (default `rider_cancelled`), `cancelledAt`, `payment.status: 'canceled'`, `etaSeconds: null`; clear rider `activeTripId` |
+| `cancelled` | `accepted`, `arrived` | the rider or the assigned driver | — | `cancelledBy` = caller's role, `cancelReason` (default `rider_cancelled` / `driver_cancelled`), `cancelledAt`, `payment.status: 'canceled'`, `etaSeconds: null`; clear both `users.activeTripId` and `driverLocations.activeTripId`. `driverId` and `driverName` are **kept** |
 
 Every row also writes `updatedAt` and a statusHistory entry `{ from, to, byUid, byRole, reason }`.
+
+- **A rider can't accept their own trip.** No separate check or reason is needed: the rider has `role == 'rider'` (`wrong_role`), and can't switch role while their `activeTripId` is set ([[Users_Security_Rules]]). Even a rider-turned-driver would still hit `active_trip_exists`.
+- **A cancelled trip keeps `driverId` and `driverName`** after a cancel from `accepted` / `arrived` (default set 2026-12-08). The driver can still read the trip, and the history shows who was driving when it was cancelled.
 
 There is no cancel from `in_progress` (the demo ends a started trip with `completed`). There is also **no decline transition**: a driver declining a request is app-only (the card is hidden locally), with no endpoint and no field (decided 2026-12-08).
 
@@ -67,15 +76,22 @@ There is no cancel from `in_progress` (the demo ends a started trip with `comple
 
 ## Behavior
 
+Checks run in the one order shared by every trip callable ([[Error_Envelope]]): trip exists → who → state → payment → external calls.
+
 1. `requireAuth`, validate input.
-2. Accept only: compute the first ETA (driver location → pickup) with the shared ETA helper (the same one [[Refresh_Trip_Eta]] uses), **before** the transaction. On failure, accept anyway with `etaSeconds: null`; the driver app's next `refreshTripEta` fills it in.
-3. **Transaction:**
-   - Read the trip (`trip_not_found`), the caller's `users` doc and, on accept, `driverLocations/{uid}`.
-   - Accept: if `status != 'searching'`, fail with `trip_already_accepted`, not `illegal_transition`, because that's the race the app must explain. Then check `payment.status == 'requires_capture'` (`payment_not_authorized`), role (`wrong_role`), `active_trip_exists` and `driver_offline`. The payment check matters even though drivers can't *see* unpaid trips: a driver could still send a guessed `tripId`.
-   - Others: `canTransition(trip.status, to)` (`illegal_transition`), then the participant check (`not_trip_participant`).
-   - Write the trip, history and pointers listed above.
-4. Cancel only, **after** commit: `paymentIntents.cancel(paymentIntentId, { idempotencyKey: 'cancel-' + tripId })`. This releases the hold. If Stripe fails, the trip stays `cancelled`; the error is logged, and the `payment_intent.canceled` webhook won't arrive. **Decided 2026-12-08:** log it and clean up by hand in the Stripe dashboard. There is no retry queue.
-5. Return `{ tripId, status }`.
+2. **Pre-check (outside the transaction, fail fast):** read the trip, the caller's `users` doc and, on accept, `driverLocations/{uid}`, then run checks a–d below. A request that would fail never costs a Routes call.
+3. **Accept and start only:** compute the ETA with the shared helper (the same one [[Refresh_Trip_Eta]] uses), still **before** the transaction. Accept: driver → pickup. Start: driver → dropoff. If the Routes call fails, the transition **still succeeds** with `etaSeconds: null`; the driver app's next `refreshTripEta` fills it in.
+4. **Transaction:** re-read the same docs and re-run checks a–d in the same order (the trip may have changed since step 2), then write the trip, history and pointers listed above.
+   - **a. Trip exists:** `trip_not_found`.
+   - **b. Who:**
+     - Accept: the caller's `role == 'driver'` (`wrong_role`).
+     - Others: the caller is `riderId` or `driverId`, and `arrived` / `in_progress` need the caller to be `driverId` (`not_trip_participant`).
+   - **c. State:**
+     - Accept: `status == 'searching'`. Otherwise `trip_already_accepted` if a driver is set (the race the app must explain), or `illegal_transition` if the trip is cancelled. Then `active_trip_exists`, then `driver_offline`.
+     - Others: `canTransition(trip.status, to)` (`illegal_transition`).
+   - **d. Payment (accept only):** `payment.status == 'requires_capture'` (`payment_not_authorized`). This check matters even though drivers can't *see* unpaid trips: a driver could still send a guessed `tripId`.
+5. Cancel only, **after** commit: `paymentIntents.cancel(paymentIntentId, { idempotencyKey: 'cancel-' + tripId })`. This releases the hold. If Stripe fails, the trip stays `cancelled`; the error is logged, and the `payment_intent.canceled` webhook won't arrive. **Decided 2026-12-08:** log it and clean up by hand in the Stripe dashboard. There is no retry queue.
+6. Return `{ tripId, status }`.
 
 **The accept race:** two drivers tap Accept together. Both transactions read `searching`; Firestore commits one, and the other retries, now reads `accepted`, and fails with `trip_already_accepted`. No lock is needed.
 
@@ -98,9 +114,10 @@ sequenceDiagram
     participant DB as Firestore
     participant R as Rider app
     D->>Fn: { tripId, to: 'accepted' }
+    Fn->>DB: pre-check: read trip, user, driverLocation
     Fn->>G: ETA driver → pickup
     G-->>Fn: durationSeconds
-    Fn->>DB: transaction: read trip, user, driverLocation
+    Fn->>DB: transaction: re-read and re-check
     alt searching, requires_capture, driver free, online and fresh (≤ 60 s)
         Fn->>DB: write accepted, driverId, ETA, history, both activeTripIds
         Fn-->>D: { status: 'accepted' }

@@ -24,7 +24,7 @@ The contract between the RideDemo app (`Expo_GPS/src`) and its backend (`Expo_GP
 | `refreshTripEta` | callable | assigned driver | Recomputes `trips.etaSeconds` (throttled) | [[Refresh_Trip_Eta]] (decision #7, confirmed) |
 | `simulateDriver` | callable | rider (demo toggle) | Drives a fake driver along the route | [[Simulate_Driver]] (decision #8, **later phase**) |
 | `stripeWebhook` | HTTPS | Stripe | Verifies the signature, records payment status idempotently | [[Stripe_Webhook]] |
-| `cancelStaleRequests` | scheduled, every minute | Cloud Scheduler | Cancels `searching` trips past `requestExpiresAt` (`no_driver`) | [[Cancel_Stale_Requests]] |
+| `cancelStaleRequests` | scheduled, every minute | Cloud Scheduler | Cancels `searching` trips past `requestExpiresAt` (`no_driver`, or `payment_not_authorized` if the card was never confirmed) | [[Cancel_Stale_Requests]] |
 | *(no function)* | Firestore SDK | app | User doc, driver location, realtime listeners | [[Client_Direct_Firestore]] |
 
 Shared rules: [[API_Conventions]]. The one error shape: [[Error_Envelope]].
@@ -104,7 +104,7 @@ flowchart LR
 | Gray dashed, dashed arrow | Later phase |
 | Gray box | Cloud Functions boundary |
 
-`updateTripStatus` (cancel) and `cancelStaleRequests` also call the Stripe API to cancel the PaymentIntent, and `updateTripStatus` (accept) calls the Routes API for the first ETA; those arrows are left out for space. All *(planned)*.
+`updateTripStatus` (cancel) and `cancelStaleRequests` also call the Stripe API to cancel the PaymentIntent, and `updateTripStatus` (accept and start) calls the Routes API for the first ETA to pickup / dropoff; those arrows are left out for space. All *(planned)*.
 
 ---
 
@@ -115,7 +115,14 @@ flowchart LR
 - `HTTPS/`: [[Stripe_Webhook]]
 - `Scheduled/`: [[Cancel_Stale_Requests]]
 
-Each endpoint note has the same sections: summary, caller and auth check, request and response types, validation, Firestore writes, external calls, outcomes, sequence diagram, example, talking points.
+Sections by endpoint type:
+
+| Type | Sections |
+|------|----------|
+| Callable | Summary (writes, external calls) · Caller and Auth Check · Request / Response · Validation · Behavior · Outcomes · Sequence · Example · Talking Points |
+| HTTPS (`stripeWebhook`) | Summary · Events Handled · Request / Response (status table instead of the envelope) · Behavior · Sequence · Example · Talking Points. There's no Firebase caller: the signature check replaces Caller and Auth Check. |
+| Scheduled (`cancelStaleRequests`) | Summary · Behavior · Sequence · Example · Talking Points. There's no caller, input or response. |
+| Later phase ([[Simulate_Driver]]) | A sketch: Summary · Request / Response · proposed Behavior · Open Questions · Outcomes · Sequence |
 
 ---
 
