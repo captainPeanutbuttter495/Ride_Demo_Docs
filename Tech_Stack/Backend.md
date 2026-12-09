@@ -43,7 +43,10 @@ Everything else (live trip status, driver location) flows **directly between the
 | `updateTripStatus` | callable | driver, rider (cancel) | Validates the transition with the shared state machine, then writes it |
 | `completeTrip` | callable | driver | Sets `completed`, computes the final fare, **captures** the PaymentIntent |
 | `stripeWebhook` | HTTPS | Stripe | Verifies the signature and records payment status on the trip |
+| `cancelStaleRequests` | scheduled (`onSchedule`, every minute) | Cloud Scheduler | Cancels `searching` trips no driver accepted in time (`cancelledBy: 'system'`, `cancelReason: 'no_driver'`) and cancels the PaymentIntent to release the hold |
 | `simulateDriver` *(planned)* | callable or scheduled | demo mode | Moves a fake driver along the route polyline |
+
+Trip statuses (confirmed 2026-12-08): `searching`, `accepted`, `arrived`, `in_progress`, `completed`, `cancelled`. There is no `expired` status: a timed-out request is `cancelled` by the system. Transitions: [[Trips_State_Machine]].
 
 Callable functions (`onCall`) receive the caller's verified Firebase Auth context automatically, so every function knows *who* is asking.
 
