@@ -30,7 +30,7 @@ Jest is the test runner everywhere: in the app (with the `jest-expo` preset) and
 - `canTransition('searching', 'completed') === false`
 - `canTransition('in_progress', 'completed') === true`
 - Throttle: a point 3 s later and 50 m away is skipped; 6 s later and 50 m away is sent; 60 s later but 2 m away (parked) is skipped.
-- Fare: base + per-km + per-minute, a minimum fare, and integer **cents** (never floating-point dollars).
+- Fare (decided 2026-12-08): `fare = max(600, 250 + 120 × km + 30 × minutes)` in integer USD **cents** (never floating-point dollars), so a minimum fare of $6.00, base $2.50, $1.20/km, $0.30/min. Test the minimum, a normal trip and rounding. Reference: [[05-Code]].
 
 ---
 

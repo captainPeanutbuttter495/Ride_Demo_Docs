@@ -44,6 +44,7 @@ Plan: Expo Go for the first days (map, foreground location, Firestore, routing).
 | **Foreground service** for location | Android shows a persistent notification while the driver is tracked; `expo-location` sets this up |
 | **Privacy policy URL** | Required because location is collected |
 | **Data safety form** | Declare precise location, payment info (handled by Stripe), and device IDs |
+| **Firebase App Check** (decided 2026-12-08: off for the demo, on before release) | Uses Play Integrity to reject calls to Firestore and Cloud Functions that don't come from the genuine app. Needs the app-signing SHA-256 registered and a native build |
 | **Target API level** | Play requires a recent Android API level; the Expo SDK version sets it |
 | **Testing track** | Internal testing → closed testing. New personal developer accounts must run a closed test with testers before production |
 

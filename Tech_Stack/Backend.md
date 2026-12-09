@@ -22,7 +22,7 @@ Everything else (live trip status, driver location) flows **directly between the
 | Technology | Purpose | Why |
 |-----------|---------|-----|
 | Cloud Functions 2nd gen, region `us-central1` (decided 2026-12-08) | HTTPS + callable functions, Firestore triggers | Same project as Auth and Firestore; verifies Firebase ID tokens for me; scales to zero |
-| TypeScript | Same language as the app | Shared types (`Trip`, `TripStatus`) and shared pure logic (fare, state machine) |
+| TypeScript | Same language as the app | Shared types (`Trip`, `TripStatus`) and shared pure logic (fare, state machine), written once in the app's `src/lib/` and copied into `functions/src/shared/` by a prebuild script (decided 2026-12-08; no npm workspace) |
 | `firebase-admin` 14.x | Server-side Firestore writes | Bypasses security rules, so the server is the only writer of protected fields |
 | `firebase-functions` 7.x | Function definitions, `defineSecret` | Secrets come from Google Secret Manager, not from `.env` in production |
 | `stripe` 23.x | PaymentIntents, webhook signature check | Official Node SDK |

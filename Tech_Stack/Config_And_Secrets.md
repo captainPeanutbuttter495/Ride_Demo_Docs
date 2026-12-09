@@ -36,7 +36,7 @@ The one rule: **anything that ships in the app is public.** An APK can be unzipp
 
 ## Talking points
 
-- Why the Firebase `apiKey` isn't a secret, and what actually protects the data (rules + auth).
+- Why the Firebase `apiKey` isn't a secret, and what actually protects the data (rules + auth). Next layer: **Firebase App Check** (Play Integrity on Android) proves requests come from my real app. Off for the demo, on before the Play Store release (decided 2026-12-08).
 - Public-but-restricted keys (Maps) vs true server secrets (Routes, Stripe).
 - `EXPO_PUBLIC_` means "will be public", not "safe".
 

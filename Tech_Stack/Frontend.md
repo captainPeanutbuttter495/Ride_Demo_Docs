@@ -36,11 +36,14 @@ src/
   features/              map, rider, driver, trip, payments: UI + feature hooks
   hooks/                 shared hooks, e.g. useCurrentLocation
   services/              firebase.ts, api.ts (Cloud Functions client), locationStream.ts
-  lib/                   pure TS: tripStateMachine, throttle, fare. No React imports (unit tested)
+  lib/                   pure TS: tripStateMachine, throttle, fare, shared types. No React/Expo/Firebase imports (unit tested)
+                         the single source of shared code: copied to functions/src/shared/ by a prebuild script
   config/                reads EXPO_PUBLIC_* values once, typed
 ```
 
 The rule that makes this work: **screens compose, features own UI, services own I/O, `lib/` owns logic.** Pure logic with no React or Expo imports can be tested with plain Jest.
+
+**Shared code (decided 2026-12-08):** `src/lib/` is the one place the trip state machine, fare formula and shared types are written. A prebuild script copies it into `functions/src/shared/`, so the app and Cloud Functions run the same logic. No npm workspace or monorepo tooling: it would be more setup to explain than it saves for one shared folder. Rule: never edit `functions/src/shared/` by hand.
 
 ---
 
