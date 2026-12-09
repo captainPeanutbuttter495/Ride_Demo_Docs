@@ -20,7 +20,7 @@ One document per ride request: the center of the data model. Both apps render th
 | Path | `trips/{tripId}` |
 | Doc ID | Auto ID, created by `requestRide` |
 | Subcollection | `statusHistory/{entryId}`, see [[Status_History_Model]] |
-| Lifetime | Kept after `completed` / `cancelled` for history and the Trip Complete screen |
+| Lifetime | Kept after `completed` / `cancelled` for history and the Trip Complete screen. How long trips (with their pickup and dropoff locations) are kept is a **Known gap, to settle before a Play Store submission** (not built for the demo; see [[Database_Overview|Data Model]]). |
 
 ---
 

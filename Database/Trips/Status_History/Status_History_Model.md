@@ -20,7 +20,7 @@ An append-only **audit trail** of every status change on a trip, stored as a sub
 | Path | `trips/{tripId}/statusHistory/{entryId}` |
 | Doc ID | Auto ID |
 | Written | In the **same transaction** as each status change on the parent trip |
-| Lifetime | Never edited or deleted |
+| Lifetime | Never edited. Retention follows the parent trip: a **Known gap, to settle before a Play Store submission** (not built for the demo; see [[Database_Overview|Data Model]]). |
 
 ---
 

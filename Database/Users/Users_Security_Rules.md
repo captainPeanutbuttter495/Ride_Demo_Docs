@@ -65,7 +65,7 @@ service cloud.firestore {
 | `createdAt == request.time` | Forces `serverTimestamp()`. A phone can't backdate its account. |
 | `diff(...).affectedKeys().hasOnly(['role','displayName','updatedAt'])` | On update, the client may change only these three. Any attempt to touch `activeTripId` or `stripeCustomerId` is denied. |
 | `role` unchanged **or** `activeTripId == null` | No switching rider to driver in the middle of a trip. |
-| `allow delete: if false` | Deletion (e.g. account deletion for the Play Store policy) would go through a function that also cleans up trips. |
+| `allow delete: if false` | Account deletion would go through a function that also cleans up the user's trips and location. The Play Store requires an in-app deletion path for apps that create accounts. What a deletion removes, and whether anonymous-only accounts count, is a **Known gap, to settle before a Play Store submission** (not built for the demo; see [[Database_Overview|Data Model]]). |
 
 ---
 

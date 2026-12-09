@@ -59,7 +59,7 @@ See [[Trips_Queries_And_Indexes]].
 
 ### What a `searching` trip reveals to drivers
 
-Any driver can read an open request: pickup and dropoff addresses, the rider's display name, the fare estimate. That is how real rideshare apps work, but it is a privacy point to state on the Play Store **Data safety** form. An option for later: expose only an approximate pickup until accepted, by moving open requests to a separate, reduced `openRequests` collection.
+Any driver can read an open request: pickup and dropoff addresses, the rider's display name, the fare estimate. That is how real rideshare apps work, but it is a privacy point to state on the Play Store **Data safety** form. One fix is to expose only an approximate pickup until a driver accepts, by moving open requests to a separate, reduced `openRequests` collection. This is a **Known gap, to settle before a Play Store submission** (not built for the demo; see [[Database_Overview|Data Model]]).
 
 ---
 

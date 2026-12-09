@@ -28,7 +28,7 @@ One document per driver holding their **latest** GPS position. The driver app ov
 
 | Field | Type | Required | Written by | Notes |
 |-------|------|----------|------------|-------|
-| `online` | boolean | yes | driver | Driver Home toggle. Can't go offline during a trip. |
+| `online` | boolean | yes | driver | Driver Home toggle. Can't go offline during a trip. Treated as offline if `updatedAt` is more than 60 s old. |
 | `location` | GeoPoint | yes | driver | From `expo-location` |
 | `heading` | number \| null | yes | driver | Degrees 0 to 360, rotates the car marker. `null` when unknown. |
 | `speedMps` | number \| null | yes | driver | Metres per second, may be `null` |
@@ -135,8 +135,8 @@ All *(planned)*.
 
 - **Why not on the `users` doc?** Every location write would wake every listener of the user doc and push its other fields too. A separate doc isolates the high-frequency data.
 - **Why not on the `trips` doc?** Same reason, plus the trip has two listeners and rare changes; mixing in a write every 5 s would multiply reads on data that hasn't changed.
-- **Why overwrite instead of append?** The rider only needs the latest point. A full breadcrumb trail would be a write *and* storage per point; it could go to a cheaper store later if needed (e.g. for disputes).
-- **Stale drivers:** if the app is killed while online, `online` stays `true`. Readers treat `updatedAt` older than ~60 s as offline, and a scheduled cleanup could flip it *(planned)*.
+- **Why overwrite instead of append?** The rider only needs the latest point. A full breadcrumb trail would be a write *and* storage per point. Keeping a trail (e.g. for disputes) is a **Known gap, to settle before a Play Store submission** (not built for the demo; see [[Database_Overview|Data Model]]).
+- **Stale drivers (decided 2026-12-08):** if the app is killed while online, `online` stays `true`. A driver whose `updatedAt` is more than **60 s** old is treated as offline. This is a read-side rule only, applied by the rider's screen and by the server-side accept check in `updateTripStatus`. There is no scheduled cleanup function.
 - **Realtime Database alternative:** bills by bandwidth rather than per write, so it is cheaper for very frequent pings (see [[Database]]).
 
 ---

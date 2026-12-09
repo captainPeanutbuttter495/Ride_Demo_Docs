@@ -170,7 +170,7 @@ So roughly **290 writes and 340 reads per trip** with throttling, against ~1,250
 
 ## Open Decisions
 
-None at the moment. Follow-up questions (stale online drivers, open-request privacy, account deletion, data retention, location breadcrumbs) are queued with the docs review session and will be added here or to Decided as they're answered.
+None. Everything is either in **Decided** below or deferred to **Known Gaps Before Play Store Submission**.
 
 ### Decided
 
@@ -185,7 +185,20 @@ None at the moment. Follow-up questions (stale online drivers, open-request priv
 | Request timeout | 2 minutes from creation (`requestExpiresAt = createdAt + 2 min`), not reset when the card is authorized. Known limitation in [[Trips_Model]]. | 2026-12-08 |
 | Fare formula | `max(600, 250 + 120 per km + 30 per minute)`, integer USD cents ([[05-Code]]) | 2026-12-08 |
 | Shared pure logic | `src/lib/` in the app (state machine, throttle, fare), copied to `functions/src/shared/` by a prebuild script; no npm workspace | 2026-12-08 |
+| Stale online drivers | A driver whose `driverLocations.updatedAt` is more than 60 s old is treated as offline: a read-side rule only, used by the rider's screen and by the accept check in `updateTripStatus`. No scheduled cleanup. | 2026-12-08 |
 | Unpaid requests | `payment.status` starts as `requires_payment_method`. Drivers see a `searching` trip only once it is `requires_capture`. | 2026-12-08 |
+
+
+### Known Gaps Before Play Store Submission
+
+Deferred by the user on 2026-12-08 to the pre-release phase. They are **not built for the demo** and must be settled before a Play Store submission, mainly for the **Data safety** form and the account-deletion policy.
+
+| Gap | What's open | Where it's noted |
+|-----|-------------|------------------|
+| Open-request privacy | Drivers see the exact pickup, dropoff and rider name of a paid `searching` trip. A fix: a reduced `openRequests` collection with an approximate pickup until accept. | [[Trips_Security_Rules]] |
+| Account deletion | An in-app deletion path (a function), what it removes (user, trips, history, location), and whether anonymous-only accounts count | [[Users_Security_Rules]] |
+| Data retention | How long trips, `statusHistory` and pickup/dropoff locations are kept. Only `stripeEvents` has a TTL (30 days). | [[Trips_Model]], [[Status_History_Model]] |
+| Location breadcrumbs | Only the latest driver position is stored. Whether to keep a trail (e.g. for disputes), and for how long. | [[Driver_Locations_Model]] |
 
 ---
 

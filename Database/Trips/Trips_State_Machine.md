@@ -57,7 +57,7 @@ There is no `expired` status: a request no driver accepts becomes `cancelled` wi
 | From | To | Who may trigger | Function | Side effects (same transaction) |
 |------|----|-----------------|----------|---------------------------------|
 | *(none)* | `searching` | rider with no `activeTripId` | `requestRide` | Create trip, PaymentIntent (`capture_method: manual`, `metadata.tripId`), `payment.status = requires_payment_method`, set rider `activeTripId`, `requestExpiresAt`, history entry. The app then confirms the card with the client secret, and `stripeWebhook` sets `requires_capture`, which makes the trip visible to drivers. |
-| `searching` | `accepted` | any online driver with no `activeTripId`, and only if `payment.status == 'requires_capture'` | `updateTripStatus` | Set `driverId`, `driverName`, `acceptedAt`; set driver `users.activeTripId` and `driverLocations.activeTripId`; first ETA (same helper as `refreshTripEta`); history entry |
+| `searching` | `accepted` | any online driver (`driverLocations.online` and `updatedAt` no more than 60 s old) with no `activeTripId`, and only if `payment.status == 'requires_capture'` | `updateTripStatus` | Set `driverId`, `driverName`, `acceptedAt`; set driver `users.activeTripId` and `driverLocations.activeTripId`; first ETA (same helper as `refreshTripEta`); history entry |
 | `accepted` | `arrived` | the assigned driver | `updateTripStatus` | `arrivedAt`, history entry |
 | `arrived` | `in_progress` | the assigned driver | `updateTripStatus` | `startedAt`, ETA switches to dropoff, history entry |
 | `in_progress` | `completed` | the assigned driver | `completeTrip` | `fare.finalCents = estimateCents` (upfront pricing), capture PaymentIntent, `completedAt`, clear both `activeTripId`s, history entry |
