@@ -7,7 +7,7 @@ tags: [database, firestore, driver-locations, indexes]
 
 # Driver Locations Queries and Indexes
 
-`driverLocations` is accessed **by document ID only** for now: the rider knows the driver's uid from `trips.driverId`. The geohash query is *(planned)* and documented so it is ready if "drivers near me" is added.
+`driverLocations` is accessed **by document ID only** for now: the rider knows the driver's uid from `trips.driverId`. The geohash query (nearby cars) is *(later phase)*: it's out of scope for the demo and only documented so it's ready if that phase happens.
 
 *(planned)*
 
@@ -21,13 +21,13 @@ tags: [database, firestore, driver-locations, indexes]
 | 2 | Rider | Rider Trip: live car marker | `onSnapshot(doc(db, 'driverLocations', trip.driverId))` from `accepted` until `completed` / `cancelled` | none |
 | 3 | Functions | `updateTripStatus`, `completeTrip`, cancels, `cancelStaleRequests` | `update({ activeTripId })` | none |
 | 4 | Functions | `refreshTripEta` | `get()` the driver's location to compute the ETA from | none |
-| 5 | *(planned)* Rider Home | nearby cars | `geofire-common` `geohashQueryBounds(center, radius)` → several `where('geohash', '>=', start)`, `where('geohash', '<=', end)` with `where('online', '==', true)` | composite (below) |
+| 5 | *(later phase)* Rider Home | nearby cars | `geofire-common` `geohashQueryBounds(center, radius)` → several `where('geohash', '>=', start)`, `where('geohash', '<=', end)` with `where('online', '==', true)` | composite (below) |
 
 ---
 
 ## Indexes
 
-None needed today. If query 5 is built:
+No composite index is needed for the demo. The `(online, geohash)` index below is *(later phase)*, for query 5. The `location` override can be used now.
 
 ```json
 {
@@ -51,7 +51,7 @@ None needed today. If query 5 is built:
 }
 ```
 
-The `location` override turns off indexing on a GeoPoint that is never filtered on; every indexed field adds write cost on a doc written every 5 s. Query 5 would also need rules allowing `list` for riders, which is the open privacy decision in [[Database_Overview|Data Model]].
+The `location` override turns off indexing on a GeoPoint that is never filtered on; every indexed field adds write cost on a doc written every 5 s. Query 5 would also need rules allowing `list` for riders, and `geohash` added back to the allowed keys. On 2026-12-08 the user decided that only the active-trip rider may read a location, so this would have to be revisited first (see [[Database_Overview|Data Model]]).
 
 ---
 

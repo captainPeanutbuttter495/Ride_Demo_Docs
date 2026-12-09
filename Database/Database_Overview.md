@@ -170,12 +170,7 @@ So roughly **290 writes and 340 reads per trip** with throttling, against ~1,250
 
 ## Open Decisions
 
-| Decision | Options | Leaning |
-|----------|---------|---------|
-| Who may read `driverLocations` | Only the rider on the active trip, or any signed-in rider (to show nearby cars) | Active-trip rider only. Location is personal data: it shows up on the Play Store **Data safety** form, and a friend will be testing as a real second user. |
-| Geohash for "drivers near me" | Add `geohash` now or later | Later: the demo has one driver at a time (a real second user, or the later-phase simulated driver). |
-| Driver declines | Record declines on the trip, or hide the card locally | Hide locally (no field). Revisit if we add driver matching. |
-| Request timeout | 2 minutes (`requestExpiresAt = createdAt + 2 min`) | 2 min for the demo. |
+None at the moment. Follow-up questions (stale online drivers, open-request privacy, account deletion, data retention, location breadcrumbs) are queued with the docs review session and will be added here or to Decided as they're answered.
 
 ### Decided
 
@@ -184,6 +179,10 @@ So roughly **290 writes and 340 reads per trip** with throttling, against ~1,250
 | Trip statuses | `searching`, `accepted`, `arrived`, `in_progress`, `completed`, `cancelled`; no `expired` (timeouts are system cancels) | 2026-12-08 |
 | Who writes `etaSeconds` (decision #7) | A dedicated `refreshTripEta` callable. Only the assigned driver can call it, with a server-side minimum interval. `getRoute` stays a read-only preview. | 2026-12-08 |
 | Final fare | Upfront pricing: `finalCents = estimateCents`, so the capture never exceeds the hold | 2026-12-08 |
+| Who may read `driverLocations` | Only the rider on that driver's active trip. Rules keep `list: false`. Location is personal data (Play Store **Data safety** form), and a friend tests as a real second user. | 2026-12-08 |
+| Geohash / nearby cars | *(later phase)*, out of scope for the demo. `geohash` is removed from the allowed keys in [[Driver_Locations_Security_Rules]]; the field, query and index are marked later phase. | 2026-12-08 |
+| Driver declines | Hide the request card locally. No field, no endpoint. | 2026-12-08 |
+| Request timeout | 2 minutes from creation (`requestExpiresAt = createdAt + 2 min`), not reset when the card is authorized. Known limitation in [[Trips_Model]]. | 2026-12-08 |
 | Unpaid requests | `payment.status` starts as `requires_payment_method`. Drivers see a `searching` trip only once it is `requires_capture`. | 2026-12-08 |
 
 ---

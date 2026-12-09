@@ -40,7 +40,7 @@ match /driverLocations/{driverUid} {
 
   allow create: if isOwner()
     && request.resource.data.keys().hasOnly(
-         ['online', 'location', 'heading', 'speedMps', 'accuracyM', 'geohash',
+         ['online', 'location', 'heading', 'speedMps', 'accuracyM',
           'activeTripId', 'isSimulated', 'updatedAt'])
     && request.resource.data.activeTripId == null
     && request.resource.data.isSimulated == false
@@ -48,7 +48,7 @@ match /driverLocations/{driverUid} {
 
   allow update: if isOwner()
     && request.resource.data.diff(resource.data).affectedKeys()
-         .hasOnly(['online', 'location', 'heading', 'speedMps', 'accuracyM', 'geohash', 'updatedAt'])
+         .hasOnly(['online', 'location', 'heading', 'speedMps', 'accuracyM', 'updatedAt'])
     && validPosition(request.resource.data)
     // throttle backstop: at most one position write per 4 s
     && (!('location' in request.resource.data.diff(resource.data).affectedKeys())
@@ -68,7 +68,7 @@ match /driverLocations/{driverUid} {
 |------|-----|
 | `isOwner()` | Doc ID = uid, so ownership is one comparison, no lookup. |
 | `isActiveRider()` | Reads the trip named by `activeTripId` and checks the caller is its rider. One extra read per check. |
-| `allow list: if false` | No "list all drivers" query. Nearby-driver search is an open decision (see [[Database_Overview\|Data Model]]). |
+| `allow list: if false` | No "list all drivers" query. Decided 2026-12-08: only the rider on the driver's active trip may read a location. Nearby-car search (geohash) is *(later phase)*, so `geohash` is also left out of the allowed keys until then. |
 | `keys().hasOnly`, `affectedKeys().hasOnly` | The driver can't touch `activeTripId` (which would grant someone read access) or `isSimulated`. |
 | `location is latlng` | Must be a real GeoPoint. |
 | `updatedAt == request.time` | Forces `serverTimestamp()`, which also makes the throttle check trustworthy. |

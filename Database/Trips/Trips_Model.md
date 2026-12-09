@@ -43,7 +43,7 @@ One document per ride request: the center of the data model. Both apps render th
 | `cancelledBy` | `'rider' \| 'driver' \| 'system'` \| null | yes | cancel paths | `system` = `cancelStaleRequests` |
 | `cancelReason` | string \| null | yes | cancel paths | e.g. `no_driver`, `payment_not_authorized`, `rider_cancelled` |
 | `isSimulated` | boolean | yes | `requestRide` | `true` when the demo driver (`simulateDriver`, a rider-started callable, *(later phase)*) serves it. `false` until that phase ships. |
-| `requestExpiresAt` | timestamp | yes | `requestRide` | `createdAt + 2 min`. `cancelStaleRequests` cancels `searching` trips past it. |
+| `requestExpiresAt` | timestamp | yes | `requestRide` | `createdAt + 2 min`. `cancelStaleRequests` cancels `searching` trips past it. **Known limitation:** the clock starts before the card is authorized and is not reset at authorization, so time spent in PaymentSheet shortens the driver search. |
 | `createdAt` | timestamp | yes | `requestRide` | Server timestamp |
 | `acceptedAt`, `arrivedAt`, `startedAt`, `completedAt`, `cancelledAt` | timestamp \| null | yes | the function doing that transition | One per milestone, for the receipt and analytics |
 | `updatedAt` | timestamp | yes | every write | Server timestamp |
