@@ -1,0 +1,107 @@
+---
+title: "Trips State Machine"
+updated: 2026-12-08
+status: draft
+tags: [database, firestore, trips, state-machine]
+---
+
+# Trips State Machine
+
+The legal values of `trips.status` and the only transitions allowed between them. Statuses confirmed 2026-12-08. The rules live in one pure TypeScript module, `lib/tripStateMachine.ts` (`canTransition(from, to)`), which the Cloud Functions call before every status write and which Jest tests directly (see [[Testing]]).
+
+*(planned)*
+
+---
+
+## Diagram
+
+```mermaid
+%%{init: {'theme': 'base', 'flowchart': {'useMaxWidth': true}, 'themeVariables': {'primaryColor': '#438DD5', 'primaryTextColor': '#fff', 'lineColor': '#666', 'fontSize': '14px'}}}%%
+stateDiagram-v2
+    [*] --> searching: requestRide (rider)
+    searching --> accepted: updateTripStatus (driver accepts)
+    accepted --> arrived: updateTripStatus (driver at pickup)
+    arrived --> in_progress: updateTripStatus (driver starts trip)
+    in_progress --> completed: completeTrip (driver)
+    searching --> cancelled: rider cancels, or cancelStaleRequests (no_driver)
+    accepted --> cancelled: rider or driver cancels
+    arrived --> cancelled: rider or driver cancels
+    completed --> [*]
+    cancelled --> [*]
+    note right of searching
+        PaymentIntent authorized (manual capture).
+        requestExpiresAt = createdAt + 2 min.
+    end note
+    note right of completed
+        PaymentIntent captured for fare.finalCents.
+    end note
+```
+
+### Legend
+
+| Element | Meaning |
+|---------|---------|
+| State | A value of `trips.status` |
+| Arrow label | The Cloud Function that performs the transition, and who calls it |
+| `[*]` | Start (trip created) / end (terminal state, no transitions out) |
+
+There is no `expired` status: a request no driver accepts becomes `cancelled` with `cancelledBy: 'system'`. There is no cancel once `in_progress` (the demo ends a started trip with `completed`). All *(planned)*.
+
+---
+
+## Transition Table
+
+| From | To | Who may trigger | Function | Side effects (same transaction) |
+|------|----|-----------------|----------|---------------------------------|
+| *(none)* | `searching` | rider with no `activeTripId` | `requestRide` | Create trip, PaymentIntent (`capture_method: manual`), `payment.status = requires_capture`, set rider `activeTripId`, `requestExpiresAt`, history entry |
+| `searching` | `accepted` | any driver with no `activeTripId` | `updateTripStatus` | Set `driverId`, `driverName`, `acceptedAt`; set driver `users.activeTripId` and `driverLocations.activeTripId`; first ETA; history entry |
+| `accepted` | `arrived` | the assigned driver | `updateTripStatus` | `arrivedAt`, history entry |
+| `arrived` | `in_progress` | the assigned driver | `updateTripStatus` | `startedAt`, ETA switches to dropoff, history entry |
+| `in_progress` | `completed` | the assigned driver | `completeTrip` | `fare.finalCents`, capture PaymentIntent, `completedAt`, clear both `activeTripId`s, history entry |
+| `searching` | `cancelled` | the rider | `updateTripStatus` | `cancelledBy: 'rider'`, cancel PaymentIntent (releases the hold), clear rider `activeTripId`, history entry |
+| `searching` | `cancelled` | system, when `requestExpiresAt < now` | `cancelStaleRequests` (scheduled every minute) | `cancelledBy: 'system'`, `cancelReason: 'no_driver'`, cancel PaymentIntent, clear rider `activeTripId`, history entry with `byUid: 'system'` |
+| `accepted` / `arrived` | `cancelled` | the rider or the assigned driver | `updateTripStatus` | `cancelledBy`, cancel PaymentIntent, clear both `activeTripId`s, history entry |
+
+Everything not in this table is rejected with `failed-precondition`, e.g. `searching → completed` or anything out of `completed` / `cancelled`.
+
+---
+
+## Pure Logic (shared by app and functions)
+
+```ts
+const ALLOWED: Record<TripStatus, readonly TripStatus[]> = {
+  searching:   ['accepted', 'cancelled'],
+  accepted:    ['arrived', 'cancelled'],
+  arrived:     ['in_progress', 'cancelled'],
+  in_progress: ['completed'],
+  completed:   [],
+  cancelled:   [],
+};
+
+export function canTransition(from: TripStatus, to: TripStatus): boolean {
+  return ALLOWED[from].includes(to);
+}
+```
+
+Who may trigger a transition (rider vs assigned driver vs any driver) is checked separately in the function, from the caller's uid and the trip's `riderId` / `driverId`.
+
+Tests (from [[Testing]]): `canTransition('searching', 'completed') === false`, `canTransition('in_progress', 'completed') === true`, plus every terminal state rejecting every target, and `in_progress → cancelled` being rejected.
+
+---
+
+## Why the Server Owns This
+
+- The client could send any status. The rules deny all client writes to `trips`, so the only path is a function that calls `canTransition`.
+- Status and money move together: `completed` and the capture happen in one function; a cancel and the PaymentIntent cancel happen in one function.
+- Every transition writes a [[Status_History_Model|statusHistory]] entry in the same transaction, so the audit trail can't disagree with the trip.
+
+---
+
+## Related Notes
+
+- [[Trips_Model]]
+- [[Trips_Security_Rules]]
+- [[Status_History_Model]]
+- [[Database_Overview|Data Model]]
+- [[Backend]]
+- [[Testing]]

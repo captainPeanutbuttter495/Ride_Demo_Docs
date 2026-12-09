@@ -1,0 +1,151 @@
+---
+title: "Driver Locations Model"
+updated: 2026-12-08
+status: draft
+tags: [database, firestore, driver-locations, location]
+---
+
+# Driver Locations Model
+
+One document per driver holding their **latest** GPS position. The driver app overwrites it (it never appends), throttled on time **and** distance. The rider on that driver's trip listens to it to move the car marker. This is the most-written data in the app, which is why it is kept out of `users` and `trips`.
+
+*(planned)*
+
+---
+
+## Path and Document ID
+
+| | |
+|---|---|
+| Path | `driverLocations/{driverUid}` |
+| Doc ID | The driver's uid, so rules can compare it to `request.auth.uid` and nobody needs a query to find it |
+| Created | The first time the driver goes online |
+| Lifetime | Overwritten in place. Never a history of points (that would be a write *and* storage cost per ping). |
+
+---
+
+## Fields
+
+| Field | Type | Required | Written by | Notes |
+|-------|------|----------|------------|-------|
+| `online` | boolean | yes | driver | Driver Home toggle. Can't go offline during a trip. |
+| `location` | GeoPoint | yes | driver | From `expo-location` |
+| `heading` | number \| null | yes | driver | Degrees 0 to 360, rotates the car marker. `null` when unknown. |
+| `speedMps` | number \| null | yes | driver | Metres per second, may be `null` |
+| `accuracyM` | number \| null | yes | driver | GPS accuracy radius. Points worse than ~50 m are dropped before writing. |
+| `geohash` | string | no | driver | *(planned)*, for "drivers near me" with `geofire-common` |
+| `activeTripId` | string \| null | yes | functions only | Set on accept, cleared on complete/cancel. **Decides who may read this doc.** |
+| `isSimulated` | boolean | yes | functions only | `true` for the demo driver moved by `simulateDriver` *(planned)* |
+| `updatedAt` | timestamp | yes | driver | Server timestamp. Riders show "last updated Xs ago"; also the rules throttle backstop. |
+
+```ts
+export interface DriverLocationDoc {
+  online: boolean;
+  location: GeoPoint;
+  heading: number | null;
+  speedMps: number | null;
+  accuracyM: number | null;
+  geohash?: string;
+  activeTripId: string | null;
+  isSimulated: boolean;
+  updatedAt: Timestamp;
+}
+```
+
+---
+
+## Example Document
+
+`driverLocations/Zp0aW1eR5tY6uI7oP8C1`
+
+```json
+{
+  "online": true,
+  "location": { "latitude": 34.2302, "longitude": -118.5391 },
+  "heading": 212,
+  "speedMps": 11.4,
+  "accuracyM": 6,
+  "activeTripId": "Tq7vB2nXc9",
+  "isSimulated": false,
+  "updatedAt": "2026-12-10T18:14:07Z"
+}
+```
+
+---
+
+## Throttling (client side)
+
+The driver app writes only when **both** are true (pure function `shouldSendLocation()` in `lib/throttle.ts`, unit tested):
+
+| Condition | Value | Why |
+|-----------|-------|-----|
+| Time since last write | ≥ 5 s | Caps writes at 12/min even at highway speed |
+| Distance since last write | ≥ 20 m | No writes while stopped at a light |
+
+Result: about **240 writes per 20-minute trip instead of 1,200** (numbers from [[Database]]). The security rules add a server-side backstop (≥ 4 s) in case a client ignores the throttle; see [[Driver_Locations_Security_Rules]].
+
+---
+
+## Relationships
+
+```mermaid
+%%{init: {'theme': 'base', 'flowchart': {'useMaxWidth': true}, 'themeVariables': {'primaryColor': '#438DD5', 'primaryTextColor': '#fff', 'lineColor': '#666', 'fontSize': '14px'}}}%%
+erDiagram
+    USERS ||--o| DRIVER_LOCATIONS : "publishes (doc id = uid)"
+    DRIVER_LOCATIONS |o--o| TRIPS : "activeTripId"
+
+    DRIVER_LOCATIONS {
+        string driverUid PK "doc id = driver uid"
+        boolean online "toggle"
+        geopoint location "lat, lng"
+        number heading "degrees"
+        number speedMps "m/s"
+        number accuracyM "metres"
+        string geohash "planned"
+        string activeTripId FK "ref trips, functions only"
+        boolean isSimulated "functions only"
+        timestamp updatedAt "server timestamp"
+    }
+```
+
+### Legend
+
+| Notation | Meaning |
+|----------|---------|
+| `\|\|--o\|` | A user has zero or one location doc (only drivers) |
+| `\|o--o\|` | A driver is on zero or one trip at a time |
+| `FK` | Stored reference, not enforced by Firestore |
+
+All *(planned)*.
+
+---
+
+## Who Writes, Who Reads
+
+| Actor | Read | Write |
+|-------|------|-------|
+| The driver (own doc) | yes | position fields, `online`, `updatedAt` |
+| The rider on the driver's active trip | yes | no |
+| Other riders, other drivers | no | no |
+| Cloud Functions | yes | `activeTripId`, `isSimulated`, and the simulated driver's position |
+
+---
+
+## Talking Points
+
+- **Why not on the `users` doc?** Every location write would wake every listener of the user doc and push its other fields too. A separate doc isolates the high-frequency data.
+- **Why not on the `trips` doc?** Same reason, plus the trip has two listeners and rare changes; mixing in a write every 5 s would multiply reads on data that hasn't changed.
+- **Why overwrite instead of append?** The rider only needs the latest point. A full breadcrumb trail would be a write *and* storage per point; it could go to a cheaper store later if needed (e.g. for disputes).
+- **Stale drivers:** if the app is killed while online, `online` stays `true`. Readers treat `updatedAt` older than ~60 s as offline, and a scheduled cleanup could flip it *(planned)*.
+- **Realtime Database alternative:** bills by bandwidth rather than per write, so it is cheaper for very frequent pings (see [[Database]]).
+
+---
+
+## Related Notes
+
+- [[Driver_Locations_Security_Rules]]
+- [[Driver_Locations_Queries_And_Indexes]]
+- [[Trips_Model]]
+- [[Users_Model]]
+- [[Database_Overview|Data Model]]
+- [[Database]]

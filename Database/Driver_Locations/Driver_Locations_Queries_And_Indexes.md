@@ -1,0 +1,76 @@
+---
+title: "Driver Locations Queries and Indexes"
+updated: 2026-12-08
+status: draft
+tags: [database, firestore, driver-locations, indexes]
+---
+
+# Driver Locations Queries and Indexes
+
+`driverLocations` is accessed **by document ID only** for now: the rider knows the driver's uid from `trips.driverId`. The geohash query is *(planned)* and documented so it is ready if "drivers near me" is added.
+
+*(planned)*
+
+---
+
+## Queries
+
+| # | Who | Screen / function | Query | Index |
+|---|-----|-------------------|-------|-------|
+| 1 | Driver | Driver Home / Driver Trip | `setDoc` / `updateDoc(doc(db, 'driverLocations', uid), ...)`, throttled | none |
+| 2 | Rider | Rider Trip: live car marker | `onSnapshot(doc(db, 'driverLocations', trip.driverId))` from `accepted` until `completed` / `cancelled` | none |
+| 3 | Functions | `updateTripStatus`, `completeTrip`, cancels, `cancelStaleRequests` | `update({ activeTripId })` | none |
+| 4 | Functions | ETA refresh | `get()` the driver's location to compute the ETA from | none |
+| 5 | *(planned)* Rider Home | nearby cars | `geofire-common` `geohashQueryBounds(center, radius)` → several `where('geohash', '>=', start)`, `where('geohash', '<=', end)` with `where('online', '==', true)` | composite (below) |
+
+---
+
+## Indexes
+
+None needed today. If query 5 is built:
+
+```json
+{
+  "indexes": [
+    {
+      "collectionGroup": "driverLocations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "online", "order": "ASCENDING" },
+        { "fieldPath": "geohash", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "driverLocations",
+      "fieldPath": "location",
+      "indexes": []
+    }
+  ]
+}
+```
+
+The `location` override turns off indexing on a GeoPoint that is never filtered on; every indexed field adds write cost on a doc written every 5 s. Query 5 would also need rules allowing `list` for riders, which is the open privacy decision in [[Database_Overview|Data Model]].
+
+---
+
+## Reads and Writes per Trip (20 minutes)
+
+| Operation | Unthrottled (1 s) | Throttled (5 s and 20 m) |
+|-----------|-------------------|---------------------------|
+| Driver writes | 1,200 | ~240 or fewer |
+| Rider listener reads | 1,200 | ~240 or fewer |
+| Rules `get()` on the trip (read check) | Firestore bills a read for each document a rule `get()`s. Each rule evaluation can add one, so throttling cuts these too. Measure the real number before relying on it. | |
+
+Location is about **90% of a trip's Firestore operations**. That is why it's throttled on the client, backstopped in rules, and kept in its own small doc.
+
+---
+
+## Related Notes
+
+- [[Driver_Locations_Model]]
+- [[Driver_Locations_Security_Rules]]
+- [[Trips_Queries_And_Indexes]]
+- [[Database_Overview|Data Model]]
+- [[Database]]

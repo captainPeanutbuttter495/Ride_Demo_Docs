@@ -1,0 +1,192 @@
+---
+title: "Trips Model"
+updated: 2026-12-08
+status: draft
+tags: [database, firestore, trips]
+---
+
+# Trips Model
+
+One document per ride request: the center of the data model. Both apps render their trip screens from this single document through a realtime listener. **Only Cloud Functions write it**, because it holds the status, the fare and the payment.
+
+*(planned)*
+
+---
+
+## Path and Document ID
+
+| | |
+|---|---|
+| Path | `trips/{tripId}` |
+| Doc ID | Auto ID, created by `requestRide` |
+| Subcollection | `statusHistory/{entryId}`, see [[Status_History_Model]] |
+| Lifetime | Kept after `completed` / `cancelled` for history and the Trip Complete screen |
+
+---
+
+## Fields
+
+| Field | Type | Required | Written by | Notes |
+|-------|------|----------|------------|-------|
+| `riderId` | string (FK `users`) | yes | `requestRide` | Caller's uid |
+| `riderName` | string | yes | `requestRide` | Copied from `users.displayName` so the driver never reads the rider's user doc |
+| `driverId` | string (FK `users`) \| null | yes | `updateTripStatus` (accept) | `null` while `searching` |
+| `driverName` | string \| null | yes | `updateTripStatus` (accept) | Denormalized, same reason |
+| `status` | `TripStatus` | yes | functions | See [[Trips_State_Machine]] |
+| `pickup` | `{ location: GeoPoint, address: string }` | yes | `requestRide` | Rider's position at request time |
+| `dropoff` | `{ location: GeoPoint, address: string }` | yes | `requestRide` | Tapped on the map |
+| `route` | `{ polyline: string, distanceMeters: number, durationSeconds: number }` | yes | `requestRide` | From the Routes API (pickup to dropoff). `polyline` is Google's encoded polyline. |
+| `fare` | `{ estimateCents: number, finalCents: number \| null, currency: 'usd' }` | yes | `requestRide`, `completeTrip` | Integer cents. Estimate from `route`; final computed at completion. |
+| `etaSeconds` | number \| null | yes | functions (throttled) | Driver to pickup while `accepted`, to dropoff while `in_progress` |
+| `etaUpdatedAt` | timestamp \| null | yes | functions | Lets the app count down between refreshes |
+| `payment` | `{ paymentIntentId: string, status: PaymentStatus }` | yes | `requestRide`, `completeTrip`, `stripeWebhook`, cancels | `requires_capture` after the hold, `succeeded`, `canceled`, `failed` |
+| `cancelledBy` | `'rider' \| 'driver' \| 'system'` \| null | yes | cancel paths | `system` = `cancelStaleRequests` |
+| `cancelReason` | string \| null | yes | cancel paths | e.g. `no_driver`, `rider_cancelled` |
+| `isSimulated` | boolean | yes | `requestRide` | `true` when the demo driver (`simulateDriver` *(planned)*) serves it |
+| `requestExpiresAt` | timestamp | yes | `requestRide` | `createdAt + 2 min`. `cancelStaleRequests` cancels `searching` trips past it. |
+| `createdAt` | timestamp | yes | `requestRide` | Server timestamp |
+| `acceptedAt`, `arrivedAt`, `startedAt`, `completedAt`, `cancelledAt` | timestamp \| null | yes | the function doing that transition | One per milestone, for the receipt and analytics |
+| `updatedAt` | timestamp | yes | every write | Server timestamp |
+
+```ts
+export type TripStatus =
+  | 'searching' | 'accepted' | 'arrived' | 'in_progress' | 'completed' | 'cancelled';
+
+export type PaymentStatus = 'requires_capture' | 'succeeded' | 'canceled' | 'failed';
+
+export interface Place { location: GeoPoint; address: string; }
+
+export interface TripDoc {
+  riderId: string;
+  riderName: string;
+  driverId: string | null;
+  driverName: string | null;
+  status: TripStatus;
+  pickup: Place;
+  dropoff: Place;
+  route: { polyline: string; distanceMeters: number; durationSeconds: number };
+  fare: { estimateCents: number; finalCents: number | null; currency: 'usd' };
+  etaSeconds: number | null;
+  etaUpdatedAt: Timestamp | null;
+  payment: { paymentIntentId: string; status: PaymentStatus };
+  cancelledBy: 'rider' | 'driver' | 'system' | null;
+  cancelReason: string | null;
+  isSimulated: boolean;
+  requestExpiresAt: Timestamp;
+  createdAt: Timestamp;
+  acceptedAt: Timestamp | null;
+  arrivedAt: Timestamp | null;
+  startedAt: Timestamp | null;
+  completedAt: Timestamp | null;
+  cancelledAt: Timestamp | null;
+  updatedAt: Timestamp;
+}
+```
+
+---
+
+## Example Document (in progress)
+
+`trips/Tq7vB2nXc9`
+
+```json
+{
+  "riderId": "k3Jd8sQ2xYb9LmN4F2A",
+  "riderName": "Rider 4F2A",
+  "driverId": "Zp0aW1eR5tY6uI7oP8C1",
+  "driverName": "Driver 8C1",
+  "status": "in_progress",
+  "pickup":  { "location": { "latitude": 34.2410, "longitude": -118.5290 }, "address": "18111 Nordhoff St" },
+  "dropoff": { "location": { "latitude": 34.2165, "longitude": -118.5540 }, "address": "Reseda Blvd & Vanowen St" },
+  "route": { "polyline": "a~l~Fjk~uOwHJy@P...", "distanceMeters": 4820, "durationSeconds": 660 },
+  "fare": { "estimateCents": 1185, "finalCents": null, "currency": "usd" },
+  "etaSeconds": 420,
+  "etaUpdatedAt": "2026-12-10T18:14:02Z",
+  "payment": { "paymentIntentId": "pi_3Q1a2B3c4D", "status": "requires_capture" },
+  "cancelledBy": null,
+  "cancelReason": null,
+  "isSimulated": false,
+  "requestExpiresAt": "2026-12-10T18:07:40Z",
+  "createdAt": "2026-12-10T18:05:40Z",
+  "acceptedAt": "2026-12-10T18:06:05Z",
+  "arrivedAt": "2026-12-10T18:10:31Z",
+  "startedAt": "2026-12-10T18:11:50Z",
+  "completedAt": null,
+  "cancelledAt": null,
+  "updatedAt": "2026-12-10T18:14:02Z"
+}
+```
+
+---
+
+## Relationships
+
+```mermaid
+%%{init: {'theme': 'base', 'flowchart': {'useMaxWidth': true}, 'themeVariables': {'primaryColor': '#438DD5', 'primaryTextColor': '#fff', 'lineColor': '#666', 'fontSize': '14px'}}}%%
+erDiagram
+    USERS ||--o{ TRIPS : "requests (riderId)"
+    USERS |o--o{ TRIPS : "drives (driverId)"
+    TRIPS ||--|{ STATUS_HISTORY : "subcollection"
+    TRIPS ||--o{ STRIPE_EVENTS : "payment events (tripId)"
+    DRIVER_LOCATIONS |o--o| TRIPS : "activeTripId"
+
+    TRIPS {
+        string tripId PK "auto id"
+        string riderId FK "ref users"
+        string driverId FK "ref users, null while searching"
+        string status "TripStatus"
+        map pickup "location + address"
+        map dropoff "location + address"
+        map route "polyline, distanceMeters, durationSeconds"
+        map fare "estimateCents, finalCents, currency"
+        number etaSeconds "throttled"
+        map payment "paymentIntentId, status"
+        string cancelledBy "rider | driver | system"
+        timestamp requestExpiresAt "createdAt + 2 min"
+        timestamp createdAt "server timestamp"
+    }
+```
+
+### Legend
+
+| Notation | Meaning |
+|----------|---------|
+| `PK` / `FK` | Doc ID / stored reference (not enforced by Firestore) |
+| `map` | Nested object in the same doc |
+| `\|o--o{` | A trip has no driver until it is accepted |
+| `\|\|--\|{` | Every trip has at least one history entry (its creation) |
+
+Some fields (names, milestone timestamps) are left out of the diagram for space; the fields table is complete. All *(planned)*.
+
+---
+
+## Who Writes, Who Reads
+
+| Actor | Read | Write |
+|-------|------|-------|
+| The rider (`riderId`) | yes | **no**: calls `requestRide`, `updateTripStatus` (cancel) |
+| The assigned driver (`driverId`) | yes | **no**: calls `updateTripStatus`, `completeTrip` |
+| Any driver | only while `status == 'searching'` | no |
+| Everyone else | no | no |
+| Cloud Functions | yes | yes (Admin SDK) |
+
+---
+
+## Talking Points
+
+- **One doc per screen:** the rider trip screen needs the trip doc plus one `driverLocations` doc, nothing else. That's why addresses, names, route and fare are copied onto the trip.
+- **Price is fixed at request:** `fare.estimateCents` is computed on the server from the Routes API result. The client never sends a price.
+- **Why `requestExpiresAt` instead of computing `createdAt + 2 min` in the query:** Firestore queries compare a field to a value; they can't do arithmetic on fields.
+- Accepting a trip is a **transaction** (read status, check `searching`, write `accepted`), so two drivers can't both win.
+
+---
+
+## Related Notes
+
+- [[Trips_State_Machine]]
+- [[Trips_Security_Rules]]
+- [[Trips_Queries_And_Indexes]]
+- [[Status_History_Model]]
+- [[Stripe_Events_Model]]
+- [[Database_Overview|Data Model]]
+- [[Backend]]

@@ -1,0 +1,208 @@
+---
+title: "Database Overview (Data Model)"
+updated: 2026-12-08
+status: draft
+tags: [database, firestore, data-model]
+---
+
+# Database Overview (Data Model)
+
+The full **Cloud Firestore** data model for RideDemo: every collection, every field, who writes it, and who reads it. *Why* Firestore was chosen is covered in [[Database]]. This note is the entry point to the `Database/` folder, which has one subfolder per collection.
+
+> **Status:** *(planned)*. No app or backend code exists yet. Field names here are the contract the app (`src/`) and the backend (`functions/`) will share as TypeScript types.
+
+---
+
+## Entity-Relationship Diagram
+
+```mermaid
+%%{init: {'theme': 'base', 'flowchart': {'useMaxWidth': true}, 'themeVariables': {'primaryColor': '#438DD5', 'primaryTextColor': '#fff', 'lineColor': '#666', 'fontSize': '14px'}}}%%
+erDiagram
+    USERS ||--o{ TRIPS : "requests (riderId)"
+    USERS |o--o{ TRIPS : "drives (driverId)"
+    USERS ||--o| DRIVER_LOCATIONS : "publishes (doc id = uid)"
+    TRIPS ||--|{ STATUS_HISTORY : "subcollection"
+    TRIPS ||--o{ STRIPE_EVENTS : "payment events (tripId)"
+    DRIVER_LOCATIONS |o--o| TRIPS : "activeTripId"
+
+    USERS {
+        string uid PK "doc id = anonymous Auth uid"
+        string role "rider | driver"
+        string displayName "generated, e.g. Rider 4F2A"
+        string activeTripId FK "ref trips, null when idle, functions only"
+        string stripeCustomerId "null until first ride, functions only"
+        timestamp createdAt "server timestamp"
+        timestamp updatedAt "server timestamp"
+    }
+    TRIPS {
+        string tripId PK "auto id, created by requestRide"
+        string riderId FK "ref users"
+        string riderName "denormalized from users"
+        string driverId FK "ref users, null while searching"
+        string driverName "denormalized, null while searching"
+        string status "searching | accepted | arrived | in_progress | completed | cancelled"
+        map pickup "location geopoint + address"
+        map dropoff "location geopoint + address"
+        map route "polyline, distanceMeters, durationSeconds"
+        map fare "estimateCents, finalCents, currency"
+        number etaSeconds "throttled refresh"
+        map payment "paymentIntentId, status"
+        string cancelledBy "rider | driver | system | null"
+        string cancelReason "e.g. no_driver"
+        boolean isSimulated "demo driver"
+        timestamp requestExpiresAt "createdAt + 2 min"
+        timestamp createdAt "plus acceptedAt ... cancelledAt"
+    }
+    STATUS_HISTORY {
+        string entryId PK "auto id"
+        string from "previous status, null on create"
+        string to "new status"
+        string byUid "caller uid or system"
+        string byRole "rider | driver | system"
+        string reason "optional"
+        timestamp at "server timestamp"
+    }
+    DRIVER_LOCATIONS {
+        string driverUid PK "doc id = driver uid"
+        boolean online "online toggle"
+        geopoint location "lat, lng"
+        number heading "degrees"
+        number speedMps "metres per second"
+        number accuracyM "GPS accuracy"
+        string activeTripId FK "ref trips, functions only"
+        boolean isSimulated "demo driver"
+        timestamp updatedAt "server timestamp"
+    }
+    STRIPE_EVENTS {
+        string eventId PK "Stripe evt_ id = idempotency key"
+        string type "e.g. payment_intent.succeeded"
+        string paymentIntentId "pi_ id"
+        string tripId FK "ref trips"
+        boolean livemode "always false (test mode)"
+        timestamp receivedAt "server timestamp"
+        timestamp processedAt "server timestamp"
+        timestamp expireAt "TTL, receivedAt + 30 days"
+    }
+```
+
+### Legend
+
+| Notation | Meaning |
+|----------|---------|
+| `PK` | The document ID. Firestore has no other primary key. |
+| `FK` | A **stored reference** (a document ID kept in a string field). Firestore does **not** enforce it: no cascades, no integrity check. Cloud Functions keep it consistent. |
+| `map` | A nested object inside the same document (no separate read). |
+| `\|\|--o{` | One to zero-or-many. `\|o--o{`: zero-or-one to zero-or-many (a trip has no driver while `searching`). |
+| `\|\|--o\|` | One to zero-or-one (only users with role `driver` have a location doc). |
+| `\|\|--\|{` | One to one-or-many (every trip has at least its creation entry). |
+
+Everything in this diagram is *(planned)*.
+
+---
+
+## Collections
+
+| Collection | Path | Doc ID | One document per | Written by | Read by | Notes |
+|------------|------|--------|------------------|------------|---------|-------|
+| Users | `users/{uid}` | Auth uid | signed-in user | the user (`role`, `displayName`); functions (`activeTripId`, `stripeCustomerId`) | the user | [[Users_Model]] |
+| Trips | `trips/{tripId}` | auto ID | ride request | **Cloud Functions only** | the trip's rider and driver; drivers see `searching` trips | [[Trips_Model]], [[Trips_State_Machine]] |
+| Status History | `trips/{tripId}/statusHistory/{entryId}` | auto ID | status change | **Cloud Functions only** | the trip's rider and driver | [[Status_History_Model]] |
+| Driver Locations | `driverLocations/{driverUid}` | driver uid | driver | that driver only (throttled); functions (`activeTripId`) | the driver; the rider on that driver's active trip | [[Driver_Locations_Model]] |
+| Stripe Events | `stripeEvents/{eventId}` | Stripe `evt_` ID | processed webhook event | `stripeWebhook` only | nobody (server only) | [[Stripe_Events_Model]] |
+
+This matches the outline in [[Database]], plus the two collections added for auditing and webhook idempotency.
+
+---
+
+## Write Matrix: client vs Cloud Functions
+
+The rule of thumb: **the client writes only what it alone knows** (its own role, its own GPS position). Anything that involves money, another user, or a rule that must not be bypassed is written by a function using the Admin SDK, which ignores security rules.
+
+| Data | Writer | Function | Why not the client |
+|------|--------|----------|--------------------|
+| `users.role`, `users.displayName` | client | — | Only affects the user's own doc |
+| `users.activeTripId` | functions | `requestRide`, `updateTripStatus`, `completeTrip`, `cancelStaleRequests` | A rider could otherwise claim someone else's trip |
+| `users.stripeCustomerId` | functions | `requestRide` | Created with the Stripe secret key |
+| Create a trip | functions | `requestRide` | Fare and PaymentIntent are computed server-side |
+| `trips.driverId` + `accepted` | functions | `updateTripStatus` | Transaction stops two drivers accepting the same trip |
+| `arrived`, `in_progress`, rider/driver cancel | functions | `updateTripStatus` | Only legal transitions ([[Trips_State_Machine]]) |
+| `completed`, `fare.finalCents`, capture | functions | `completeTrip` | Moves money |
+| System cancel (`no_driver`) | functions | `cancelStaleRequests` (scheduled, every minute) | No user is present to do it |
+| `trips.etaSeconds` | functions | `getRoute` *(open decision: or a separate ETA refresh)* | Routes API key is server-only |
+| `trips.payment.status` | functions | `stripeWebhook`, `completeTrip` | Comes from Stripe |
+| `statusHistory/*` | functions | same transaction as each status change | Audit trail must be trustworthy |
+| `driverLocations/{uid}` position fields | client (driver) | — | High-frequency; a function hop would add latency and cost |
+| `driverLocations.activeTripId` | functions | `updateTripStatus`, `completeTrip`, `cancelStaleRequests` | Drives the rider's read permission |
+| `stripeEvents/*` | functions | `stripeWebhook` | Idempotency record |
+
+---
+
+## Modeling Choices (NoSQL, not SQL)
+
+| Choice | Why |
+|--------|-----|
+| **Stored references, no joins** | Firestore can't join. The rider screen listens to one trip doc and one driverLocations doc: two listeners, no join. |
+| **Denormalize what a screen needs** | `pickup.address`, `route.polyline` and `fare` live on the trip, so the trip screen renders from one document read. |
+| **Doc ID = uid for 1:1 data** | `users/{uid}` and `driverLocations/{uid}` are found without a query, and rules compare the doc ID to `request.auth.uid`. |
+| **Driver location is its own collection** | It is written every ~5 s. Putting it on `users` or `trips` would wake every listener of that doc on each write and mix high-frequency data with data that rarely changes. |
+| **Server timestamps** | `serverTimestamp()` avoids wrong phone clocks. Rules can compare against `request.time`. |
+| **Money in integer cents** | No floating-point rounding (`0.1 + 0.2`). Matches Stripe's `amount` field. |
+| **Status history as a subcollection** | Unbounded list; a subcollection keeps the trip doc small (1 MiB doc limit) and is only read when needed. |
+| **`requestExpiresAt` on the trip** | Lets `cancelStaleRequests` run one simple indexed query instead of computing times. |
+
+---
+
+## Cost per Trip (rough, one 20-minute ride)
+
+| Operation | Count | Notes |
+|-----------|-------|-------|
+| Trip writes | ~6 | create, accepted, arrived, in_progress, completed, + payment status |
+| Status history writes | ~5 | one per transition |
+| ETA writes | ~20 | throttled (e.g. every 60 s *and* only after meaningful movement) |
+| Driver location writes | **~240** (vs 1,200 unthrottled) | every 5 s *and* at least 20 m moved, see [[Database]] |
+| Rider listener reads | ~240 + ~30 | one read per location write, one per trip update |
+| Driver listener reads | ~30 | trip doc updates |
+| Stripe events | 1 to 3 | one write + one read each |
+
+So roughly **270 writes and 300 reads per trip** with throttling, against ~1,230 writes and ~1,260 reads without it. Location dominates, which is why throttling is the main cost lever.
+
+---
+
+## Open Decisions
+
+| Decision | Options | Leaning |
+|----------|---------|---------|
+| Who may read `driverLocations` | Only the rider on the active trip, or any signed-in rider (to show nearby cars) | Active-trip rider only. Location is personal data: it shows up on the Play Store **Data safety** form, and a friend will be testing as a real second user. |
+| Geohash for "drivers near me" | Add `geohash` now or later | Later: the demo has one (simulated) driver at a time. |
+| Driver declines | Record declines on the trip, or hide the card locally | Hide locally (no field). Revisit if we add driver matching. |
+| Who writes `etaSeconds` | `getRoute` when the driver app asks, or a dedicated `refreshEta` function | Undecided. Both go through the backend. |
+| Request timeout | 2 minutes (`requestExpiresAt = createdAt + 2 min`) | 2 min for the demo. |
+
+---
+
+## Folder Map
+
+- `Users/`: [[Users_Model]] · [[Users_Security_Rules]] · [[Users_Queries_And_Indexes]]
+- `Trips/`: [[Trips_Model]] · [[Trips_Security_Rules]] · [[Trips_Queries_And_Indexes]] · [[Trips_State_Machine]]
+  - `Trips/Status_History/`: [[Status_History_Model]] · [[Status_History_Security_Rules]] · [[Status_History_Queries_And_Indexes]]
+- `Driver_Locations/`: [[Driver_Locations_Model]] · [[Driver_Locations_Security_Rules]] · [[Driver_Locations_Queries_And_Indexes]]
+- `Stripe_Events/`: [[Stripe_Events_Model]] · [[Stripe_Events_Security_Rules]] · [[Stripe_Events_Queries_And_Indexes]]
+
+---
+
+## Talking Points
+
+- "Why can't the app write trip status?" The rules deny every client write to `trips`. Status changes go through a function that checks the state machine and moves money in the same step.
+- "How do you stop two drivers accepting the same ride?" `updateTripStatus` runs in a Firestore transaction: it reads the trip, checks `status == 'searching'`, and writes `accepted` + `driverId`. The second driver's transaction retries, sees `accepted`, and fails.
+- "What does a trip cost you in Firestore?" About 270 writes with throttling, and location is ~90% of it.
+- "What happens if Stripe sends the same webhook twice?" `stripeEvents/{evt_id}` is created in a transaction; the second time it already exists and the event is skipped.
+
+---
+
+## Related Notes
+
+- [[Database]]
+- [[Backend]]
+- [[Testing]]
+- [[Trips_State_Machine]]
+- [[Tech_Stack/README|Tech Stack]]
