@@ -100,7 +100,7 @@ export interface TripDoc {
   "pickup":  { "location": { "latitude": 34.2410, "longitude": -118.5290 }, "address": "18111 Nordhoff St" },
   "dropoff": { "location": { "latitude": 34.2165, "longitude": -118.5540 }, "address": "Reseda Blvd & Vanowen St" },
   "route": { "polyline": "a~l~Fjk~uOwHJy@P...", "distanceMeters": 4820, "durationSeconds": 660 },
-  "fare": { "estimateCents": 1185, "finalCents": null, "currency": "usd" },
+  "fare": { "estimateCents": 1158, "finalCents": null, "currency": "usd" },
   "etaSeconds": 420,
   "etaUpdatedAt": "2026-12-10T18:14:02Z",
   "payment": { "paymentIntentId": "pi_3Q1a2B3c4D", "status": "requires_capture" },
