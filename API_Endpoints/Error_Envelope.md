@@ -48,7 +48,7 @@ A validation failure carries a field-error map, like a DRF `ValidationError`:
 | `trips/{tripId}` doesn't exist | `not-found` | 404 | `trip_not_found` | "Trip not found." | `tripId` |
 | `canTransition(from, to)` is false | `failed-precondition` | 400 | `illegal_transition` | "A {from} trip can't become {to}." | `from`, `to` |
 | A driver tries to accept a trip that is no longer `searching` | `failed-precondition` | 400 | `trip_already_accepted` | "This trip was already accepted by another driver." | `tripId`, `status` |
-| Driver accepting while `driverLocations/{uid}.online` is false or missing | `failed-precondition` | 400 | `driver_offline` | "Go online to accept trips." | — |
+| Driver accepting while `driverLocations/{uid}` is missing, `online` is false, or `updatedAt` is older than 60 s (stale counts as offline; no cleanup function) | `failed-precondition` | 400 | `driver_offline` | "Go online to accept trips." | — |
 | `payment.status != 'requires_capture'` on accept or complete (card hold not authorized) | `failed-precondition` | 400 | `payment_not_authorized` | "Payment hasn't been authorized yet." | `paymentStatus` |
 | Caller already has `users.activeTripId` set | `already-exists` | 409 | `active_trip_exists` | "You already have an active trip." | `activeTripId` |
 | `refreshTripEta` called before the minimum interval | `resource-exhausted` | 429 | `eta_throttled` | "ETA was refreshed recently." | `retryAfterSeconds` |

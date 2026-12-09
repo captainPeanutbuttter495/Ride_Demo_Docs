@@ -53,7 +53,7 @@ From the transition table in [[Trips_State_Machine]]:
 
 | `to` | From | Caller must be | Extra preconditions | Writes (same transaction) |
 |------|------|----------------|---------------------|---------------------------|
-| `accepted` | `searching` | any user with `role == 'driver'` | `payment.status == 'requires_capture'`; caller has no `activeTripId`; `driverLocations/{uid}.online == true`; caller ≠ `riderId` | `driverId`, `driverName` (from `users.displayName`), `acceptedAt`; driver `users.activeTripId`; `driverLocations.activeTripId`; first `etaSeconds` + `etaUpdatedAt` |
+| `accepted` | `searching` | any user with `role == 'driver'` | `payment.status == 'requires_capture'`; caller has no `activeTripId`; `driverLocations/{uid}.online == true` **and** `updatedAt` within the last 60 s (a stale driver counts as offline, decided 2026-12-08); caller ≠ `riderId` | `driverId`, `driverName` (from `users.displayName`), `acceptedAt`; driver `users.activeTripId`; `driverLocations.activeTripId`; first `etaSeconds` + `etaUpdatedAt` |
 | `arrived` | `accepted` | the assigned driver | — | `arrivedAt`, `etaSeconds: 0` |
 | `in_progress` | `arrived` | the assigned driver | — | `startedAt`; ETA switches to the dropoff (first value computed here) |
 | `cancelled` | `searching` | the rider | — | `cancelledBy: 'rider'`, `cancelReason` (default `rider_cancelled`), `cancelledAt`, `payment.status: 'canceled'`; clear rider `activeTripId` |
@@ -101,7 +101,7 @@ sequenceDiagram
     Fn->>G: ETA driver → pickup
     G-->>Fn: durationSeconds
     Fn->>DB: transaction: read trip, user, driverLocation
-    alt searching, requires_capture, driver free and online
+    alt searching, requires_capture, driver free, online and fresh (≤ 60 s)
         Fn->>DB: write accepted, driverId, ETA, history, both activeTripIds
         Fn-->>D: { status: 'accepted' }
         DB-)R: trip listener: accepted + driverName + ETA
