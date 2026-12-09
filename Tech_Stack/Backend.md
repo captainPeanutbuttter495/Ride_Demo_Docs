@@ -46,6 +46,15 @@ Everything else (live trip status, driver location) flows **directly between the
 | `cancelStaleRequests` | scheduled (`onSchedule`, every minute) | Cloud Scheduler | Cancels `searching` trips no driver accepted in time (`cancelledBy: 'system'`, `cancelReason: 'no_driver'`) and cancels the PaymentIntent to release the hold |
 | `simulateDriver` *(planned)* | callable or scheduled | demo mode | Moves a fake driver along the route polyline |
 
+**Open decision: who writes `trips.etaSeconds`?**
+
+| Option | How |
+|--------|-----|
+| A. `getRoute` writes it | The driver app calls `getRoute` on its ETA throttle; when a `tripId` is passed, the function also saves the ETA on the trip |
+| B. A dedicated `refreshTripEta` callable *(recommended)* | The driver app calls it on its ETA throttle (e.g. every 30 s *and* 200 m moved). The function checks the caller is the trip's driver, calls the Routes API, and writes `etaSeconds` |
+
+Recommendation: **B**. `getRoute` stays a read-only preview (used before a trip exists) with no side effects, and the ETA write gets its own permission check: only the assigned driver may trigger it. A third option was rejected: a Firestore trigger on every `driverLocations` write would make a Routes API call per location ping unless it re-implemented the throttle on the server.
+
 Trip statuses (confirmed 2026-12-08): `searching`, `accepted`, `arrived`, `in_progress`, `completed`, `cancelled`. There is no `expired` status: a timed-out request is `cancelled` by the system. Transitions: [[Trips_State_Machine]].
 
 Callable functions (`onCall`) receive the caller's verified Firebase Auth context automatically, so every function knows *who* is asking.

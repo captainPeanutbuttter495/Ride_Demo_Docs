@@ -109,6 +109,7 @@ flowchart TD
 | 4 | Test Firestore security rules with the emulator? | **Yes** | The trip state machine is enforced partly by rules. "I tested that a rider can't mark a trip completed" is a strong answer. |
 | 5 | Prettier? | **Yes** | Zero-config formatting keeps diffs small and commits readable. |
 | 6 | `@stripe/stripe-react-native` on the client, or a hosted Checkout page? | **The RN SDK (PaymentSheet)** | Native UI, and it is what a rideshare app actually ships. |
+| 7 | Who writes `trips.etaSeconds`: `getRoute`, or a dedicated `refreshTripEta` function? | **`refreshTripEta`** | Keeps `getRoute` free of side effects, and only the assigned driver can trigger an ETA write. See [[Backend]]. |
 
 Each answer becomes a note in `Decisions/` once that folder exists.
 

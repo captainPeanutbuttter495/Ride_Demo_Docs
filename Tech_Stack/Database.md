@@ -35,8 +35,12 @@ tags: [tech-stack, database, firestore]
 | Collection | One document per | Written by | Read by |
 |------------|------------------|------------|---------|
 | `users` | signed-in user (anonymous uid) | the user (role, name) | the user |
-| `trips` | ride request | Cloud Functions only (status, fare, payment) | the trip's rider and driver; drivers see `searching` trips |
-| `driverLocations` | online driver | that driver only (throttled) | riders with an active trip with that driver |
+| `trips` | ride request | Cloud Functions only (status, fare, payment, ETA, `requestExpiresAt`) | the trip's rider and driver; drivers see `searching` trips |
+| `trips/{id}/statusHistory` | status change (audit trail) | Cloud Functions only | the trip's rider and driver |
+| `driverLocations` | online driver | that driver only (position); Cloud Functions only (`activeTripId`) | the rider whose active trip matches `activeTripId` |
+| `stripeEvents` | Stripe webhook event (`evt_...` id) | `stripeWebhook` only; test-mode events only, expired by a TTL policy | nobody from the app |
+
+**Two layers of throttling on location writes:** the app throttles to 5 s *and* 20 m, and the security rules reject a write less than 4 s after the previous one. The rules are a backstop in case a buggy or modified client floods writes.
 
 Details: [[Database_Overview|Data Model]] and [[Trips_State_Machine]].
 
