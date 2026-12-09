@@ -88,7 +88,7 @@ These are plain HTTP responses, not the callable envelope. See the webhook table
    - `get(stripeEvents/{event.id})`. If it exists → commit nothing, 200 `duplicate_event`.
    - `get(trips/{tripId})`.
    - **Never move backwards:** events can arrive out of order (`succeeded` before `amount_capturable_updated`). Apply the new status only if it ranks higher: `requires_payment_method` < `requires_capture` < `succeeded` / `canceled` / `failed`, where the last three are terminal and none overwrites another.
-   - `create stripeEvents/{event.id}` with `type`, `paymentIntentId`, `tripId`, `livemode`, `receivedAt`, `processedAt`, `expireAt = receivedAt + 30 days`.
+   - `create stripeEvents/{event.id}` with `type`, `paymentIntentId`, `tripId`, `livemode`, `receivedAt`, `processedAt`, `expireAt = receivedAt + 30 days`. `processedAt` is a server timestamp whenever the event was handled, including when the never-backwards rule skips the write. It's `null` **only** when no trip document was found (`tripId` missing, or no such trip). It's written in this same transaction and never later ([[Stripe_Events_Model]]).
    - Update `trips/{tripId}.payment.status` and `updatedAt` (backup write, never backwards), or, for `payment_failed` on a `searching` trip, cancel the trip as described above.
 5. `payment_failed` on a `searching` trip only, after commit: `paymentIntents.cancel`, then write `payment.status: 'canceled'` if it succeeded. Every other event makes no Stripe API call.
 6. Return 200 quickly. A failed cancel is logged and still returns 200, because a Stripe retry wouldn't help: the trip is already cancelled, and cleanup is manual.

@@ -24,7 +24,7 @@ The only way the app changes a trip's status, except completion. It covers accep
 | External | Routes API (accept: ETA to pickup; start: ETA to dropoff); Stripe `paymentIntents.cancel` (cancel) |
 | State machine | `searching → accepted → arrived → in_progress`; `searching / accepted / arrived → cancelled` |
 
-`completed` is **not** accepted here. It moves money, so it has its own function, [[Complete_Trip]]. `to: 'completed'` → `illegal_transition`.
+`completed` is **not** accepted here. It moves money, so it has its own function, [[Complete_Trip]]. `to: 'completed'` fails input validation → `invalid-argument / validation_error`.
 
 ---
 

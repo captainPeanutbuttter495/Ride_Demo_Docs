@@ -50,7 +50,8 @@ export interface RequestRideInput {
 export interface RequestRideOutput {
   tripId: string;
   fare: { estimateCents: number; currency: 'usd' };
-  paymentIntentClientSecret: string;   // for PaymentSheet (decision #6, decided 2026-12-08)
+  status: TripStatus;                  // 'searching' for a new request; on a retry, the existing trip's status
+  paymentIntentClientSecret: string | null;   // for PaymentSheet (decision #6); null when a retry finds the trip already cancelled or completed
 }
 ```
 
@@ -67,7 +68,7 @@ The client sends **no price and no route**. Both are recomputed on the server.
 ## Behavior
 
 1. **Idempotency lookup** (decided 2026-12-08): read `trips/{requestId}`.
-   - Exists with `riderId == uid` → this is a **retry**. Re-read the PaymentIntent from Stripe by the stored `paymentIntentId` (`paymentIntents.retrieve`; the client secret is **never stored** in Firestore) and return the same `{ tripId, fare, paymentIntentClientSecret }`. Nothing is created. This happens before the `active_trip_exists` check, because the caller's `activeTripId` is this very trip.
+   - Exists with `riderId == uid` → this is a **retry**. Re-read the PaymentIntent from Stripe by the stored `paymentIntentId` (`paymentIntents.retrieve`; the client secret is **never stored** in Firestore) and return the same `{ tripId, fare, status, paymentIntentClientSecret }`. Nothing is created. If that trip is already `cancelled` or `completed`, return its `status` with `paymentIntentClientSecret: null` and make no Stripe call. The app sees the status and starts a new request with a **new** `requestId` (default set 2026-12-08). This happens before the `active_trip_exists` check, because the caller's `activeTripId` is this very trip.
    - Exists with another `riderId` → `request_id_taken`.
 2. The other checks above (outside the transaction, for a fast failure).
 3. **Routes API** pickup → dropoff (same call as [[Get_Route]]); `computeFare()` → `estimateCents`. Failure → `routes_unavailable`.
@@ -83,7 +84,7 @@ The client sends **no price and no route**. Both are recomputed on the server.
    - Create `trips/{tripId}` (fields below).
    - Write a statusHistory entry `{ from: null, to: 'searching', byUid: uid, byRole: 'rider' }`.
    - Update `users/{uid}`: `activeTripId`, `stripeCustomerId` (if new), `updatedAt`.
-7. Return `{ tripId, fare, paymentIntentClientSecret }`.
+7. Return `{ tripId, fare, status: 'searching', paymentIntentClientSecret }`.
 
 ### Trip document written
 
@@ -111,7 +112,7 @@ The client sends **no price and no route**. Both are recomputed on the server.
 
 ## Outcomes
 
-`200 { tripId, fare, paymentIntentClientSecret }` (also for a retry of the same `requestId`) · `unauthenticated/not_signed_in` · `invalid-argument/validation_error` · `already-exists/request_id_taken` · `permission-denied/wrong_role` · `already-exists/active_trip_exists` · `unavailable/routes_unavailable` · `unavailable/payment_failed`. See [[Error_Envelope]].
+`200 { tripId, fare, status, paymentIntentClientSecret }` (also for a retry of the same `requestId`) · `unauthenticated/not_signed_in` · `invalid-argument/validation_error` · `already-exists/request_id_taken` · `permission-denied/wrong_role` · `already-exists/active_trip_exists` · `unavailable/routes_unavailable` · `unavailable/payment_failed`. See [[Error_Envelope]].
 
 ---
 
@@ -132,7 +133,7 @@ sequenceDiagram
     Fn->>S: paymentIntents.create (manual, metadata.tripId, key request-{tripId})
     S-->>Fn: pi_..., client_secret
     Fn->>DB: transaction: create trip, history, users.activeTripId
-    Fn-->>App: { tripId, fare, paymentIntentClientSecret }
+    Fn-->>App: { tripId, fare, status, paymentIntentClientSecret }
     App->>S: PaymentSheet confirm (authorize only)
     S-)DB: webhook amount_capturable_updated → payment.status requires_capture (via stripeWebhook)
     DB-)App: trip listener: searching, now visible to drivers
@@ -156,7 +157,7 @@ sequenceDiagram
   "pickup":  { "lat": 34.2410, "lng": -118.5290, "address": "18111 Nordhoff St" },
   "dropoff": { "lat": 34.2165, "lng": -118.5540, "address": "Reseda Blvd & Vanowen St" } }
 // response
-{ "tripId": "Tq7vB2nXc9", "fare": { "estimateCents": 1158, "currency": "usd" },
+{ "tripId": "Tq7vB2nXc9", "fare": { "estimateCents": 1158, "currency": "usd" }, "status": "searching",
   "paymentIntentClientSecret": "pi_3Q1a2B3c4D_secret_xyz" }
 ```
 

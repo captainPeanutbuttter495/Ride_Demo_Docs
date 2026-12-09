@@ -46,7 +46,7 @@ A validation failure carries a field-error map, like a DRF `ValidationError`:
 | `users/{uid}` missing or `role` wrong for this call | `permission-denied` | 403 | `wrong_role` | "This action is for {role}s only." | `requiredRole` |
 | Caller isn't the trip's rider or assigned driver | `permission-denied` | 403 | `not_trip_participant` | "You are not part of this trip." | `tripId` |
 | `trips/{tripId}` doesn't exist | `not-found` | 404 | `trip_not_found` | "Trip not found." | `tripId` |
-| `refreshTripEta` called while the trip isn't `accepted` or `in_progress` | `failed-precondition` | 400 | `eta_not_available` | "No ETA in this trip state." | `status` |
+| `refreshTripEta` can't compute an ETA: the trip isn't `accepted` / `in_progress`, or the driver's location is missing or older than 60 s | `failed-precondition` | 400 | `eta_not_available` | "No ETA available right now." | `cause`: `trip_status` \| `driver_location_missing` \| `driver_location_stale`; `status` |
 | `canTransition(from, to)` is false | `failed-precondition` | 400 | `illegal_transition` | "A {from} trip can't become {to}." | `from`, `to` |
 | A driver tries to accept a trip that is no longer `searching` | `failed-precondition` | 400 | `trip_already_accepted` | "This trip was already accepted by another driver." | `tripId`, `status` |
 | Driver accepting while `driverLocations/{uid}` is missing, `online` is false, or `updatedAt` is older than 60 s (stale counts as offline; no cleanup function) | `failed-precondition` | 400 | `driver_offline` | "Go online to accept trips." | — |
@@ -76,7 +76,7 @@ flowchart TD
     e400["<b>invalid-argument</b><br/>validation_error"]
     e404["<b>not-found</b><br/>trip_not_found"]
     e403["<b>permission-denied</b><br/>wrong_role · not_trip_participant"]
-    epre["<b>failed-precondition / already-exists / resource-exhausted</b><br/>illegal_transition · trip_already_accepted · eta_not_available<br/>active_trip_exists · driver_offline · eta_throttled"]
+    epre["<b>failed-precondition / already-exists / resource-exhausted</b><br/>illegal_transition · trip_already_accepted · eta_not_available<br/>active_trip_exists · request_id_taken · driver_offline · eta_throttled"]
     epay["<b>failed-precondition</b><br/>payment_not_authorized"]
     e503["<b>unavailable</b><br/>routes_unavailable · payment_failed"]
     e500["<b>internal</b><br/>uncaught throw"]

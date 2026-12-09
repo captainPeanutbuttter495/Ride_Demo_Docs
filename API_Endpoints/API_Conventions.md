@@ -34,7 +34,7 @@ export const requestRide = onCall<RequestRideInput, Promise<RequestRideOutput>>(
     const uid = requireAuth(request);             // → unauthenticated / not_signed_in
     const input = parse(RequestRideSchema, request.data); // → invalid-argument / validation_error
     // ... authorization checks, transaction, external calls
-    return { tripId, fare, paymentIntentClientSecret };
+    return { tripId, fare, status, paymentIntentClientSecret };
   },
 );
 ```

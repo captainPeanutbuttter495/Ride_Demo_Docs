@@ -61,7 +61,7 @@ The app sends **no coordinates**. The origin is `driverLocations/{driverId}.loca
 
 | Layer | Rule |
 |-------|------|
-| Client (driver app) | Call at most every **30 s and** after ≥ **200 m** moved since the last call |
+| Client (driver app) | Call at most every **30 s and** after ≥ **200 m** moved since the last call. **Exception:** while `etaSeconds` is `null` on an `accepted` / `in_progress` trip (the Routes call failed on accept or start), call right away; the 20 s server minimum still applies (default set 2026-12-08). |
 | Server | Reject if `now - trips.etaUpdatedAt < 20 s` → `resource-exhausted / eta_throttled` with `retryAfterSeconds` |
 
 The server check uses the existing `etaUpdatedAt`, so no new field is needed. 20 s leaves slack under the 30 s client rule. At those rates a 20-minute ride costs at most ~40 Routes calls and ETA writes, matching the per-trip cost in [[Database_Overview|Data Model]].
@@ -72,9 +72,9 @@ The server check uses the existing `etaUpdatedAt`, so no new field is needed. 20
 
 1. `requireAuth`, validate.
 2. Read the trip (`trip_not_found`). The caller must be `driverId` (`not_trip_participant`).
-3. `status` must be `accepted` or `in_progress`; anything else → `failed-precondition / eta_not_available` with `status`. This is not a transition, so it doesn't use `illegal_transition`. `arrived` is rejected because the ETA there is 0, set by [[Update_Trip_Status]].
+3. `status` must be `accepted` or `in_progress`; anything else → `failed-precondition / eta_not_available` with `cause: 'trip_status'` and `status`. This is not a transition, so it doesn't use `illegal_transition`. `arrived` is rejected because the ETA there is 0, set by [[Update_Trip_Status]].
 4. Throttle check on `etaUpdatedAt`.
-5. Read `driverLocations/{driverId}.location`; destination = `pickup` (accepted) or `dropoff` (in_progress).
+5. Read `driverLocations/{driverId}.location`. If the doc or its location is missing → `eta_not_available` with `cause: 'driver_location_missing'`; if `updatedAt` is older than 60 s → `cause: 'driver_location_stale'`. Nothing is written in either case (default set 2026-12-08). Destination = `pickup` (accepted) or `dropoff` (in_progress).
 6. Routes API with field mask `routes.duration` only (cheapest). Failure → `routes_unavailable`, nothing written.
 7. Write `etaSeconds`, `etaUpdatedAt`, `updatedAt`. **No transaction needed**: one doc, last write wins. Re-check that the status hasn't changed with a precondition update (`lastUpdateTime`), so a late ETA can't land after `completed`.
 

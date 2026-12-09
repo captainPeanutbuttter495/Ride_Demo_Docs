@@ -104,7 +104,7 @@ flowchart LR
 | Gray dashed, dashed arrow | Later phase |
 | Gray box | Cloud Functions boundary |
 
-`updateTripStatus` (cancel) and `cancelStaleRequests` also call the Stripe API to cancel the PaymentIntent, and `updateTripStatus` (accept and start) calls the Routes API for the first ETA to pickup / dropoff; those arrows are left out for space. All *(planned)*.
+`updateTripStatus` (cancel), `cancelStaleRequests` and `stripeWebhook` (declined card on a `searching` trip) also call the Stripe API to cancel the PaymentIntent, and `updateTripStatus` (accept and start) calls the Routes API for the first ETA to pickup / dropoff; those arrows are left out for space. All *(planned)*.
 
 ---
 
@@ -128,7 +128,7 @@ Sections by endpoint type:
 
 ## Decisions (owned elsewhere, tracked here)
 
-| # | Decision | Decision / recommendation | Affects |
+| # | Decision | Decision | Affects |
 |---|----------|----------------|---------|
 | 6 | Payment confirmation | **Decided 2026-12-08:** PaymentSheet via `@stripe/stripe-react-native`; `requestRide` returns `paymentIntentClientSecret` | [[Request_Ride]], [[Complete_Trip]] |
 | 7 | Who writes `trips.etaSeconds` | **Decided 2026-12-08:** `refreshTripEta` | [[Refresh_Trip_Eta]], [[Get_Route]] |
