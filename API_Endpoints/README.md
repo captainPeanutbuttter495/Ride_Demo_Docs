@@ -129,7 +129,7 @@ Each endpoint note has the same sections: summary, caller and auth check, reques
 | 9 | Validation library | zod (new package, needs approval) | [[API_Conventions]] |
 | 10 | Functions region | Same as Firestore, config value | [[API_Conventions]] |
 | — | Unpaid trips | **Decided 2026-12-08:** start at `requires_payment_method`; drivers see a trip only at `requires_capture` | [[Request_Ride]], [[Stripe_Webhook]], [[Update_Trip_Status]] |
-| 11 | Final fare vs authorized amount | Upfront pricing: `finalCents = estimateCents` | [[Complete_Trip]] |
+| 11 | Final fare vs authorized amount | **Decided 2026-12-08:** upfront pricing, `finalCents = estimateCents` | [[Complete_Trip]] |
 
 The decision numbers follow the list in [[Tech_Stack/README|Tech Stack]].
 

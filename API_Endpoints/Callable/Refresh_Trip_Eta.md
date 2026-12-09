@@ -50,7 +50,7 @@ The app sends **no coordinates**. The origin is `driverLocations/{driverId}.loca
 | Client (driver app) | Call at most every **30 s and** after ≥ **200 m** moved since the last call |
 | Server | Reject if `now - trips.etaUpdatedAt < 20 s` → `resource-exhausted / eta_throttled` with `retryAfterSeconds` |
 
-The server check uses the existing `etaUpdatedAt`, so no new field is needed. 20 s leaves slack under the 30 s client rule. At those rates a 20-minute ride costs ~20–40 Routes calls, in line with the "~20 ETA writes" estimate in [[Database_Overview|Data Model]].
+The server check uses the existing `etaUpdatedAt`, so no new field is needed. 20 s leaves slack under the 30 s client rule. At those rates a 20-minute ride costs at most ~40 Routes calls and ETA writes, matching the per-trip cost in [[Database_Overview|Data Model]].
 
 ---
 

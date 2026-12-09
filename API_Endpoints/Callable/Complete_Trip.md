@@ -40,17 +40,17 @@ export interface CompleteTripOutput {
 
 ---
 
-## Final Fare *(open decision #11, recommendation below)*
+## Final Fare (decision #11, confirmed 2026-12-08: upfront pricing)
 
-A manual-capture PaymentIntent **can't capture more than it authorized**. The options:
+`finalCents = estimateCents`. A manual-capture PaymentIntent **can't capture more than it authorized**, so the price the rider saw at request is the price charged. The options that were considered:
 
 | Option | How | Trade-off |
 |--------|-----|-----------|
-| **A. Upfront pricing** *(recommended)* | `finalCents = estimateCents` | Simple, always capturable, and what the rider saw. Matches "price is fixed at request" in [[Trips_Model]]. |
+| **A. Upfront pricing** *(chosen)* | `finalCents = estimateCents` | Simple, always capturable, and what the rider saw. Matches "price is fixed at request" in [[Trips_Model]]. |
 | B. Cap at the authorized amount | Recompute from the driven route, `min(recomputed, estimateCents)` | Only ever lowers the price, and needs the driven distance, which isn't stored. |
 | C. Authorize estimate + buffer (e.g. +20 %) | Capture the recomputed fare up to the buffer | Most realistic; holds more on the card than the rider expects. |
 
-With A, the capture uses `amount_to_capture: finalCents`, which equals the authorized amount.
+The capture uses `amount_to_capture: finalCents`, which equals the authorized amount.
 
 ---
 
