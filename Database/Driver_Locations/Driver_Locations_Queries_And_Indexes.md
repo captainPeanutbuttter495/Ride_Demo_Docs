@@ -57,7 +57,7 @@ The `location` override turns off indexing on a GeoPoint that is never filtered 
 
 ## Reads and Writes per Trip (20 minutes)
 
-| Operation | Unthrottled (1 s) | Throttled (5 s and 20 m) |
+| Operation | Unthrottled (1 s) | Throttled ((5 s and 20 m) or 30 s heartbeat) |
 |-----------|-------------------|---------------------------|
 | Driver writes | 1,200 | ~240 or fewer (never below 40: the 30 s heartbeat) |
 | Rider listener reads | 1,200 | ~240 or fewer (never below 40) |

@@ -93,9 +93,9 @@ If an index is missing, the emulator and the SDK return an error with a link tha
 
 | Operation | Count |
 |-----------|-------|
-| Writes to the trip doc | ~7 status/payment writes + up to ~40 ETA writes from `refreshTripEta` (client 30 s and 200 m, server minimum 20 s) |
-| Rider listener reads | one per trip write, ~47 |
-| Assigned driver listener reads | ~47 |
+| Writes to the trip doc | ~8 status/payment writes (including the webhook's backup write) + up to ~40 ETA writes from `refreshTripEta` (client 30 s and 200 m, server minimum 20 s) |
+| Rider listener reads | one per trip write, ~48 |
+| Assigned driver listener reads | ~48 |
 | Other online drivers | one read when a request appears, one when it leaves the `searching` result set |
 | `cancelStaleRequests` | 1 query per minute; **an empty result still costs 1 read**, so ~1,440 reads/day with no traffic |
 

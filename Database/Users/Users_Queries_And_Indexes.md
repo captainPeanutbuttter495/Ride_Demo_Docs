@@ -23,7 +23,7 @@ tags: [database, firestore, users, indexes]
 | `requestRide` | function | read rider doc (check role `rider` and no `activeTripId`), set `activeTripId` and `stripeCustomerId` in the trip transaction | 1 read, 1 write |
 | `updateTripStatus` (accept) | function | read driver doc (role `driver`, no active trip); also checks the driver's `driverLocations` doc is `online` and no more than 60 s old, and the trip's `payment.status` is `requires_capture`; then set `activeTripId` | 2 reads, 1 write |
 | `completeTrip`, cancels after accept | function | clear `activeTripId` on rider and driver | 2 writes |
-| rider cancel while `searching`, `cancelStaleRequests` | function | clear the rider's `activeTripId` only (no driver yet) | 1 write |
+| rider cancel while `searching`, `cancelStaleRequests`, `stripeWebhook` (declined card) | function | clear the rider's `activeTripId` only (no driver yet) | 1 write |
 
 ---
 

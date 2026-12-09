@@ -121,14 +121,14 @@ The rule of thumb: **the client writes only what it alone knows** (its own role,
 | Data | Writer | Function | Why not the client |
 |------|--------|----------|--------------------|
 | `users.role`, `users.displayName` | client | — | Only affects the user's own doc |
-| `users.activeTripId` | functions | `requestRide`, `updateTripStatus`, `completeTrip`, `cancelStaleRequests` | A rider could otherwise claim someone else's trip |
+| `users.activeTripId` | functions | `requestRide`, `updateTripStatus`, `completeTrip`, `cancelStaleRequests`, `stripeWebhook` (declined card) | A rider could otherwise claim someone else's trip |
 | `users.stripeCustomerId` | functions | `requestRide` | Created with the Stripe secret key |
 | Create a trip | functions | `requestRide` | Fare and PaymentIntent are computed server-side |
 | `trips.driverId` + `accepted` | functions | `updateTripStatus` | Transaction stops two drivers accepting the same trip |
 | `arrived`, `in_progress`, rider/driver cancel | functions | `updateTripStatus` | Only legal transitions ([[Trips_State_Machine]]) |
 | `completed`, `fare.finalCents`, capture | functions | `completeTrip` | Moves money |
 | System cancel (`no_driver`, `payment_not_authorized`) | functions | `cancelStaleRequests` (scheduled, every minute); `stripeWebhook` on a declined card while `searching` | No user is present to do it |
-| `trips.etaSeconds`, `etaUpdatedAt` | functions | `refreshTripEta` (only the assigned driver may call it; server-side minimum interval), plus the first ETA on accept | Routes API key is server-only. `getRoute` stays a read-only preview. |
+| `trips.etaSeconds`, `etaUpdatedAt` | functions | `updateTripStatus` (set on accept and on start; `0` on arrived; `null` on cancel), `completeTrip` (`null`), and `refreshTripEta` in between (only the assigned driver may call it; server-side minimum interval) | Routes API key is server-only. `getRoute` stays a read-only preview. |
 | `trips.payment.status` | functions | `requestRide` (`requires_payment_method`), `stripeWebhook` (`requires_capture`, plus a backup write of every later value), `completeTrip` (`succeeded` / `failed`), cancels (`canceled`) | Comes from Stripe. Each function writes the new value only **after** its Stripe call succeeds. Order `requires_payment_method` < `requires_capture` < `succeeded` / `canceled` / `failed`; never moves backwards. Drivers see a trip only once it is `requires_capture`. |
 | `statusHistory/*` | functions | same transaction as each status change | Audit trail must be trustworthy |
 | `driverLocations/{uid}` position fields | client (driver) | — | High-frequency; a function hop would add latency and cost |
@@ -156,12 +156,12 @@ The rule of thumb: **the client writes only what it alone knows** (its own role,
 
 | Operation | Count | Notes |
 |-----------|-------|-------|
-| Trip writes | ~7 | create, payment authorized (`requires_capture`), accepted, arrived, in_progress, completed, payment `succeeded` |
+| Trip writes | ~8 | create, payment authorized (`requires_capture`), accepted, arrived, in_progress, completed, payment `succeeded`, and the webhook's backup write of `succeeded` |
 | Status history writes | ~5 | one per transition |
 | ETA writes | ≤ 40 | `refreshTripEta`: client asks every 30 s *and* after 200 m; server minimum 20 s |
 | Driver location writes | **~240** (vs 1,200 unthrottled) | (every 5 s *and* at least 20 m moved) *or* a 30 s heartbeat, see [[Driver_Locations_Model]]. An idle online driver adds about 2 writes a minute. |
-| Rider listener reads | ~240 + ~47 | one read per location write, one per trip update |
-| Driver listener reads | ~47 | trip doc updates |
+| Rider listener reads | ~240 + ~48 | one read per location write, one per trip update |
+| Driver listener reads | ~48 | trip doc updates |
 | Stripe events | ~2 to 3 | per event: 1 read (existence check) + 1 write (event doc); its trip update is counted under trip writes |
 
 So roughly **290 writes and 340 reads per trip** with throttling, against ~1,250 writes and ~1,300 reads without it. Location dominates, which is why throttling is the main cost lever.

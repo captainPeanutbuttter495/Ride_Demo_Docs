@@ -33,7 +33,7 @@ One document per Stripe webhook event that `stripeWebhook` has processed. Its on
 | `tripId` | string (FK `trips`) \| null | yes | `stripeWebhook` | From the PaymentIntent's `metadata.tripId`, set by `requestRide`. `null` if missing or the trip isn't found: the event is still recorded and the webhook returns 200. |
 | `livemode` | boolean | yes | `stripeWebhook` | Always `false` in this project (test mode). A `true` value is rejected. |
 | `receivedAt` | timestamp | yes | `stripeWebhook` | Server timestamp |
-| `processedAt` | timestamp \| null | yes | `stripeWebhook` | Written in the **same transaction** as the event doc, so it equals `receivedAt` when the trip was updated. `null` when no trip was updated (`tripId` null or the trip not found). It is never written later. |
+| `processedAt` | timestamp \| null | yes | `stripeWebhook` | Written in the **same transaction** as the event doc. It is set (equal to `receivedAt`) whenever the event was handled, including when the never-backwards rule skipped the status write and when `payment_failed` arrived for a trip that isn't `searching`. It is `null` only when no trip document was found (`tripId` null or the trip missing). It is never written later. |
 | `expireAt` | timestamp | yes | `stripeWebhook` | `receivedAt + 30 days`, the TTL field |
 
 ```ts

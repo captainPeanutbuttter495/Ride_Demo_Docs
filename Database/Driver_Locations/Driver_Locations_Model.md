@@ -32,7 +32,7 @@ One document per driver holding their **latest** GPS position. The driver app ov
 | `location` | GeoPoint | yes | driver | From `expo-location` |
 | `heading` | number \| null | yes | driver | Degrees 0 to 360, rotates the car marker. `null` when unknown. |
 | `speedMps` | number \| null | yes | driver | Metres per second, may be `null` |
-| `accuracyM` | number \| null | yes | driver | GPS accuracy radius. Points worse than ~50 m are dropped before writing. |
+| `accuracyM` | number \| null | yes | driver | GPS accuracy radius. Points worse than ~50 m are dropped before writing. The 30 s heartbeat is still sent when the latest fix was dropped: it rewrites the last good location with a fresh `updatedAt`, so a driver indoors doesn't go offline. |
 | `geohash` | string | no | driver | *(later phase)*, for "drivers near me" with `geofire-common`. The app doesn't write it and the rules don't allow it yet; out of scope for the demo. |
 | `activeTripId` | string \| null | yes | functions only | Set on accept, cleared on complete/cancel. **Decides who may read this doc.** |
 | `isSimulated` | boolean | yes | functions only | `true` for the demo driver moved by `simulateDriver` *(later phase)* |

@@ -30,7 +30,7 @@ One document per signed-in person. Sign-in is **Firebase anonymous auth** (no em
 |-------|------|----------|------------|-------|
 | `role` | `'rider' \| 'driver'` | yes | client | Set on Role Select. May be changed later (one phone can demo both roles), but not while `activeTripId` is set. |
 | `displayName` | string | yes | client | Generated, e.g. `"Rider 4F2A"` (last 4 chars of uid). Shown on the other party's screen. Max 40 chars. |
-| `activeTripId` | string \| null | yes | functions only | The trip in progress, or `null`. Set by `requestRide` (rider) and `updateTripStatus` on accept (driver); cleared by `completeTrip`, cancels and `cancelStaleRequests`. |
+| `activeTripId` | string \| null | yes | functions only | The trip in progress, or `null`. Set by `requestRide` (rider) and `updateTripStatus` on accept (driver); cleared by `completeTrip`, cancels, `cancelStaleRequests` and `stripeWebhook` (declined card while `searching`). |
 | `stripeCustomerId` | string \| null | yes | functions only | Stripe `cus_...` created on the first `requestRide`. Not secret, but only the server uses it. |
 | `createdAt` | timestamp | yes | client | `serverTimestamp()` |
 | `updatedAt` | timestamp | yes | client / functions | `serverTimestamp()` on every write |
