@@ -21,7 +21,8 @@ This vault lives **outside the code repo** (`C:\Users\mbg91918\RideDemo-Docs`) s
 - **Planning phase.** No app code has been written yet.
 - The tech stack has been chosen and documented. See [[Tech_Stack/README|Tech Stack]].
 - The backend is **Firebase Cloud Functions (2nd gen, TypeScript)** (confirmed 2026-12-08).
-- Next: the architecture (C4 diagrams) and the Firestore data model.
+- Trip statuses confirmed: `searching`, `accepted`, `arrived`, `in_progress`, `completed`, `cancelled` (a request no driver accepts is cancelled by the system).
+- In progress: the architecture (C4 diagrams) and the Firestore data model.
 
 ---
 
@@ -39,10 +40,19 @@ This vault lives **outside the code repo** (`C:\Users\mbg91918\RideDemo-Docs`) s
 - [[Config_And_Secrets]]: what is public, what is secret, where each value lives
 - [[Tooling]]: CLIs, linting, formatting, versions
 
+### Architecture
+
+- [[00-C4-Overview|C4 Overview]]: index of the C4 diagrams and the key decisions they show
+- [[01-SystemContext]]: RideDemo, the rider and driver, and the external systems
+- Container, component, code and dynamic diagrams: in progress (`Architecture/`)
+
+### Data Model
+
+- [[Database_Overview|Data Model overview]]: in progress (`Database/`, one subfolder per collection)
+- [[Trips_State_Machine]]: trip statuses and allowed transitions
+
 ### Coming next
 
-- `Architecture/`: C4 diagrams, levels 1 to 4 plus dynamic flows ([[00-C4-Overview|Architecture]])
-- `Database/`: data model, one subfolder per collection ([[Database_Overview|Data Model]])
 - `Tickets/`, `Decisions/`, `Daily_Log/`, glossary, interview talking points
 
 ---
