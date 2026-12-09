@@ -75,7 +75,7 @@ export interface DriverLocationDoc {
 
 ## Throttling (client side)
 
-The driver app writes only when **both** are true (pure function `shouldSendLocation()` in `lib/throttle.ts`, unit tested):
+The driver app writes only when **both** are true (pure function `shouldSendLocation()` in `src/lib/throttle.ts`, unit tested):
 
 | Condition | Value | Why |
 |-----------|-------|-----|

@@ -7,7 +7,7 @@ tags: [database, firestore, trips, state-machine]
 
 # Trips State Machine
 
-The legal values of `trips.status` and the only transitions allowed between them. Statuses confirmed 2026-12-08. The rules live in one pure TypeScript module, `lib/tripStateMachine.ts` (`canTransition(from, to)`), which the Cloud Functions call before every status write and which Jest tests directly (see [[Testing]]).
+The legal values of `trips.status` and the only transitions allowed between them. Statuses confirmed 2026-12-08. The rules live in one pure TypeScript module, `src/lib/tripStateMachine.ts` (`canTransition(from, to)`). A prebuild script copies it to `functions/src/shared/`, so the app and the Cloud Functions run the same code. The Cloud Functions call it before every status write and which Jest tests directly (see [[Testing]]).
 
 *(planned)*
 
