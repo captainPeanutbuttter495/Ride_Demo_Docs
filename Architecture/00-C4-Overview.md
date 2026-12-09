@@ -78,7 +78,7 @@ Diagram types:
 | The app never holds a secret; Routes API and Stripe secret calls go through Cloud Functions | Context (L1), Container (L2) | App → Functions → Google / Stripe |
 | Only Cloud Functions change a trip's status; rules deny client writes to `trips` | Container (L2), Component – Functions (L3b) | `updateTripStatus`, `completeTrip` via Admin SDK |
 | Live updates use Firestore realtime listeners, not polling or a WebSocket server | Container (L2), Dynamic | App ⇄ Firestore `onSnapshot` |
-| A driver writes only its own `driverLocations` doc, throttled on time **and** distance | Code (L4), Dynamic | Throttle rule (5 s and 20 m) |
+| A driver writes only its own `driverLocations` doc, throttled on time **and** distance | Code (L4), Dynamic | Throttle rule ((5 s and 20 m) or a 30 s heartbeat) |
 | ETA recalculation is throttled too, because every Routes API call is billed. Only the assigned driver's app refreshes it, about every 30 s **and** 200 m (`refreshTripEta` writes `trips.etaSeconds`); `getRoute` is preview-only | Component – Functions (L3b), Dynamic | Location stream → `refreshTripEta` → rider listener |
 | Card is authorized at request (`capture_method: manual`) and captured on completion | Dynamic | Request and complete sequences |
 | Drivers only see a trip once the card hold is confirmed: the webhook (`amount_capturable_updated`) moves payment to `requires_capture` | Dynamic | Request ride sequence |

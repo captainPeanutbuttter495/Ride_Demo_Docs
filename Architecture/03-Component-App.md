@@ -35,6 +35,7 @@ flowchart TD
         subgraph svc_b ["src/services/"]
             s_fb["<b>firebase.ts</b><br/>Auth (AsyncStorage) + Firestore"]
             s_api["<b>api.ts</b><br/>typed callables"]
+            s_err["<b>apiErrors.ts</b><br/>error envelope → UI message"]
             s_loc["<b>locationStream.ts</b><br/>watch GPS, throttled writes,<br/>ETA refresh trigger"]
         end
 
@@ -73,6 +74,7 @@ flowchart TD
     svc_b --> cfg
     s_fb -->|"listeners, own docs"| fs
     s_api -->|"callables"| fn
+    s_api --> s_err
     s_loc -->|"driverLocations/{uid}"| fs
     s_loc -->|"refreshTripEta"| s_api
     f_pay -->|"PaymentSheet"| stripe
@@ -93,6 +95,7 @@ flowchart TD
     style h fill:#438DD5,color:#fff,stroke:#3579B8
     style s_fb fill:#438DD5,color:#fff,stroke:#3579B8
     style s_api fill:#438DD5,color:#fff,stroke:#3579B8
+    style s_err fill:#438DD5,color:#fff,stroke:#3579B8
     style s_loc fill:#438DD5,color:#fff,stroke:#3579B8
     style lib fill:#438DD5,color:#fff,stroke:#3579B8
     style cfg fill:#438DD5,color:#fff,stroke:#3579B8
@@ -132,10 +135,11 @@ flowchart TD
 | `features/payments` | `src/features/payments` | PaymentSheet with the client secret, fare summary | Stripe RN SDK |
 | Hooks | `src/hooks` | Wrap listeners and device APIs: `useTrip`, `useDriverLocation`, `useCurrentLocation`, `useSession` | `firebase.ts`, `expo-location` |
 | `firebase.ts` | `src/services` | Initialise Auth (with AsyncStorage persistence) and Firestore once | Firebase JS SDK |
-| `api.ts` | `src/services` | One typed wrapper per callable; maps errors per [[Error_Envelope]] | `httpsCallable` |
+| `api.ts` | `src/services` | One typed wrapper per callable | `httpsCallable`, `apiErrors.ts` |
+| `apiErrors.ts` | `src/services` | Maps the [[Error_Envelope]] codes to messages the screens show | — |
 | `locationStream.ts` | `src/services` | `watchPositionAsync`, throttled position writes plus a 30 s heartbeat while online, triggers `refreshTripEta` on its own throttle | `lib/throttle` |
 | `lib/` | `src/lib` | Pure logic: state machine, throttle, fare. Unit tested with Jest | nothing |
-| `config/` | `src/config` | Typed access to `EXPO_PUBLIC_*` values (Firebase config, Stripe publishable key) | — |
+| `config/` | `src/config` | Typed access to `EXPO_PUBLIC_*` values (Firebase config, Stripe publishable key, `EXPO_PUBLIC_FUNCTIONS_REGION`) | — |
 
 Every screen handles **loading, error and permission-denied** states.
 

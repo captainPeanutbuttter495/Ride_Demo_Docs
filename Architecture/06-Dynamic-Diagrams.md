@@ -20,7 +20,7 @@ sequenceDiagram
     rect rgb(232, 240, 250)
     Note over RA,G: Preview: getRoute (no writes)
     R->>RA: tap destination
-    RA->>Fn: getRoute { pickup, dropoff }
+    RA->>Fn: getRoute { origin, destination }
     Fn->>G: computeRoutes
     G-->>Fn: polyline, distance, duration
     Fn-->>RA: route + fare estimate
@@ -170,10 +170,10 @@ sequenceDiagram
     end
     rect rgb(232, 240, 250)
     Fn->>DB: cancelled, cancelledBy, cancelReason, history
-    alt cancelled by rider or driver
-        Fn->>DB: clear rider and driver activeTripIds
-    else timed out (still searching, no driver)
-        Fn->>DB: clear the rider's activeTripId only
+    alt driver assigned (cancel after accept)
+        Fn->>DB: clear rider's and driver's users.activeTripId<br/>and driverLocations.activeTripId
+    else still searching (rider cancel or timeout)
+        Fn->>DB: clear the rider's users.activeTripId only
     end
     Fn->>S: cancel PaymentIntent (releases the hold)
     alt Stripe cancel succeeded

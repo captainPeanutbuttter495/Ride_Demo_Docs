@@ -125,7 +125,7 @@ flowchart TD
 | `refreshTripEta` | `onCall` | assigned driver | `etaSeconds`, `etaUpdatedAt` (server minimum interval 20 s) | Routes API | [[Refresh_Trip_Eta]] |
 | `stripeWebhook` | `onRequest` | Stripe | `stripeEvents/{evt_id}`; `trips.payment.status` as a **backup** (never moves backwards); on `payment_intent.payment_failed` for a `searching` trip: system cancel (`payment_not_authorized`), history, clears the rider's `activeTripId` | Stripe (cancel the PaymentIntent, declines only) | [[Stripe_Webhook]] |
 | `cancelStaleRequests` | `onSchedule` (every minute) | Cloud Scheduler | `cancelled` (`cancelledBy: 'system'`), statusHistory, clears `activeTripId` | Stripe (cancel) | [[Cancel_Stale_Requests]] |
-| `simulateDriver` *(later phase, #8)* | `onCall` | rider (demo toggle) | drives the trip: `driverLocations` and status changes with `isSimulated`, via Admin SDK and the shared transition code | Routes API | [[Simulate_Driver]] |
+| `simulateDriver` *(later phase, #8)* | `onCall` | rider (demo toggle) | drives the trip: `driverLocations` and status changes with `isSimulated`, via Admin SDK and the shared transition code | Routes API; Stripe (capture, through the shared completion code) | [[Simulate_Driver]] |
 
 Shared rules every callable follows (auth check, zod validation, error envelope, region): [[API_Conventions]], [[Error_Envelope]].
 

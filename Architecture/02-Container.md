@@ -91,7 +91,7 @@ flowchart TD
 |------|-----------|------|--------|
 | App → Auth | Request | Anonymous sign-in, persisted uid | Firebase SDK |
 | App → Functions | Command | `getRoute`, `requestRide`, `updateTripStatus`, `completeTrip`, `refreshTripEta` | Callable (HTTPS + ID token), errors per [[Error_Envelope]] |
-| App → Firestore | Write (rules) | Own `users` doc, own `driverLocations` position (5 s **and** 20 m) | Firebase SDK |
+| App → Firestore | Write (rules) | Own `users` doc, own `driverLocations` position ((5 s **and** 20 m) **or** a 30 s heartbeat while online) | Firebase SDK |
 | Firestore → App | Push | Trip doc, driver location, user doc | `onSnapshot` |
 | Functions → Firestore | Write | Trips, status history, `activeTripId`, ETA, payment status, `stripeEvents` | Admin SDK, transactions |
 | Functions → Routes API | Request | Route preview, first ETA, throttled ETA refresh | REST, server-side key |
