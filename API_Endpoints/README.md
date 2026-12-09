@@ -22,7 +22,7 @@ The contract between the RideDemo app (`Expo_GPS/src`) and its backend (`Expo_GP
 | `updateTripStatus` | callable | driver; rider (cancel) | `accepted`, `arrived`, `in_progress`, `cancelled`, checked by the state machine | [[Update_Trip_Status]] |
 | `completeTrip` | callable | assigned driver | `completed`, final fare, **captures** the payment | [[Complete_Trip]] |
 | `refreshTripEta` | callable | assigned driver | Recomputes `trips.etaSeconds` (throttled) | [[Refresh_Trip_Eta]] (decision #7, confirmed) |
-| `simulateDriver` | callable | rider (demo toggle) | Drives a fake driver along the route | [[Simulate_Driver]] *(planned, open decision #8)* |
+| `simulateDriver` | callable | rider (demo toggle) | Drives a fake driver along the route | [[Simulate_Driver]] (decision #8, **later phase**) |
 | `stripeWebhook` | HTTPS | Stripe | Verifies the signature, records payment status idempotently | [[Stripe_Webhook]] |
 | `cancelStaleRequests` | scheduled, every minute | Cloud Scheduler | Cancels `searching` trips past `requestExpiresAt` (`no_driver`) | [[Cancel_Stale_Requests]] |
 | *(no function)* | Firestore SDK | app | User doc, driver location, realtime listeners | [[Client_Direct_Firestore]] |
@@ -47,7 +47,7 @@ flowchart LR
         updateTripStatus["updateTripStatus"]
         completeTrip["completeTrip"]
         refreshTripEta["refreshTripEta"]
-        simulateDriver["simulateDriver"]
+        simulateDriver["simulateDriver<br/>(later phase)"]
         stripeWebhook["stripeWebhook"]
         cancelStale["cancelStaleRequests"]
     end
@@ -101,7 +101,7 @@ flowchart LR
 | Dark blue | Users (rider, driver) |
 | Blue | Functions I build |
 | Gray | External or Firebase-managed systems |
-| Gray dashed, dashed arrow | *(planned)* or *(open decision)* |
+| Gray dashed, dashed arrow | Later phase |
 | Gray box | Cloud Functions boundary |
 
 `updateTripStatus` (cancel) and `cancelStaleRequests` also call the Stripe API to cancel the PaymentIntent, and `updateTripStatus` (accept) calls the Routes API for the first ETA; those arrows are left out for space. All *(planned)*.
@@ -111,7 +111,7 @@ flowchart LR
 ## Folder Map
 
 - [[API_Conventions]] · [[Error_Envelope]] · [[Client_Direct_Firestore]]
-- `Callable/`: [[Get_Route]] · [[Request_Ride]] · [[Update_Trip_Status]] · [[Complete_Trip]] · [[Refresh_Trip_Eta]] · [[Simulate_Driver]]
+- `Callable/`: [[Get_Route]] · [[Request_Ride]] · [[Update_Trip_Status]] · [[Complete_Trip]] · [[Refresh_Trip_Eta]] · [[Simulate_Driver]] *(later phase)*
 - `HTTPS/`: [[Stripe_Webhook]]
 - `Scheduled/`: [[Cancel_Stale_Requests]]
 
@@ -125,7 +125,7 @@ Each endpoint note has the same sections: summary, caller and auth check, reques
 |---|----------|----------------|---------|
 | 6 | Payment confirmation | **Decided 2026-12-08:** PaymentSheet via `@stripe/stripe-react-native`; `requestRide` returns `paymentIntentClientSecret` | [[Request_Ride]], [[Complete_Trip]] |
 | 7 | Who writes `trips.etaSeconds` | **Decided 2026-12-08:** `refreshTripEta` | [[Refresh_Trip_Eta]], [[Get_Route]] |
-| 8 | `simulateDriver` callable vs scheduled | *(open)* Recommend callable | [[Simulate_Driver]] |
+| 8 | `simulateDriver` callable vs scheduled | **Decided 2026-12-08:** kept, rider-started callable; **later phase** (after the two-phone flow works) | [[Simulate_Driver]] |
 | 9 | Validation library | **Decided 2026-12-08:** zod | [[API_Conventions]] |
 | 10 | Functions region | **Decided 2026-12-08:** `us-central1` for Firestore and Functions, one config value | [[API_Conventions]] |
 | — | Unpaid trips | **Decided 2026-12-08:** start at `requires_payment_method`; drivers see a trip only at `requires_capture` | [[Request_Ride]], [[Stripe_Webhook]], [[Update_Trip_Status]] |

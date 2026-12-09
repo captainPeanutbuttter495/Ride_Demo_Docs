@@ -2,12 +2,12 @@
 title: "simulateDriver"
 updated: 2026-12-08
 status: draft
-tags: [api, cloud-functions, callable, demo, open-decision]
+tags: [api, cloud-functions, callable, demo, later-phase]
 ---
 
 # simulateDriver
 
-> ***(planned, open decision #8: callable vs scheduled).*** Recommendation: **callable**. A scheduled function runs at most once a minute, which is too slow to animate a car. Nothing here is decided.
+> **Decision #8, decided 2026-12-08: kept, as a rider-started callable. LATER PHASE:** built only after the two-phone flow works. The form is decided; the detailed behavior below is still *(proposed)*, and the design gaps listed under [Open Questions](#open-questions-deferred-to-the-later-phase) are deferred to that phase. (A scheduled function was rejected: it runs at most once a minute, which is too slow to animate a car.)
 
 A demo driver for one-phone demos. It accepts a simulated trip and moves a fake driver along the route, writing `driverLocations` every ~5 s with the Admin SDK. The rider screen can't tell it from a real driver.
 
@@ -50,6 +50,20 @@ export interface SimulateDriverOutput {
 6. Before each step, re-read the trip. If the rider cancelled, stop.
 
 If the function times out mid-ride, the trip is left as it is. The rider can cancel (before `in_progress`), or the next call resumes from the current status.
+
+---
+
+## Open Questions (deferred to the later phase)
+
+These are known gaps, left open on purpose until the phase starts:
+
+| # | Gap |
+|---|-----|
+| a | "The next call resumes from the current status" (after a timeout) conflicts with the precondition in step 1 that the trip must be `searching`. |
+| b | The function calls the Routes API and Stripe capture, but the Outcomes below omit `routes_unavailable` and `payment_failed`, and the Summary has no **Secrets** row (it would need `ROUTES_API_KEY`, `STRIPE_SECRET_KEY`). |
+| c | [[Client_Direct_Firestore]] says no endpoint sets `users.displayName`, but step 2 here sets `displayName: 'Demo Driver'` on the sim driver's user doc. |
+| d | The simulated driver's start position (where the car appears before heading to pickup) is undefined. |
+| e | Whether real drivers see `isSimulated` trips: the incoming-requests query ([[Client_Direct_Firestore]] #3) has no `isSimulated` filter. |
 
 ---
 

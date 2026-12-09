@@ -42,7 +42,7 @@ Creates a trip in `searching` and a Stripe PaymentIntent with `capture_method: m
 export interface RequestRideInput {
   pickup: LatLngAddress;      // { lat, lng, address }
   dropoff: LatLngAddress;
-  simulated?: boolean;        // demo: serve with simulateDriver; sets trips.isSimulated
+  simulated?: boolean;        // demo: serve with simulateDriver (later phase); sets trips.isSimulated
 }
 
 export interface RequestRideOutput {

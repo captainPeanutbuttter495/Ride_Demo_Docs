@@ -85,7 +85,7 @@ export interface RouteSummary { polyline: string; distanceMeters: number; durati
 | Region | `us-central1` for both Firestore and Functions, as one config value (`FUNCTIONS_REGION`) | Decided 2026-12-08 (#10) |
 | App Check | Off for the demo; turn on before the Play Store release | *(open decision)* |
 | `minInstances` | 0 (scale to zero). Cold starts of ~1–2 s are acceptable for a demo. | *(planned)* |
-| Timeout | Default 60 s; `simulateDriver` longer (see [[Simulate_Driver]]) | *(planned)* |
+| Timeout | Default 60 s; `simulateDriver` *(later phase)* longer (see [[Simulate_Driver]]) | *(planned)* |
 | Emulator | The app calls `connectFunctionsEmulator()` in dev; same code paths | *(planned)* |
 
 ---
