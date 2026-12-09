@@ -22,7 +22,7 @@ This vault lives **outside the code repo** (`C:\Users\mbg91918\RideDemo-Docs`) s
 - The tech stack has been chosen and documented. See [[Tech_Stack/README|Tech Stack]].
 - The backend is **Firebase Cloud Functions (2nd gen, TypeScript)** (confirmed 2026-12-08).
 - Trip statuses confirmed: `searching`, `accepted`, `arrived`, `in_progress`, `completed`, `cancelled` (a request no driver accepts is cancelled by the system).
-- In progress: the architecture (C4 diagrams) and the Firestore data model.
+- Documented: tech stack, architecture (C4), data model, API endpoints. One open decision left (#8, simulated driver).
 
 ---
 
@@ -42,9 +42,14 @@ This vault lives **outside the code repo** (`C:\Users\mbg91918\RideDemo-Docs`) s
 
 ### Architecture
 
-- [[00-C4-Overview|C4 Overview]]: index of the C4 diagrams and the key decisions they show
+- [[Architecture/README|Architecture index]]: how the folder is organized
+- [[00-C4-Overview|C4 Overview]]: the C4 levels and the key decisions they show
 - [[01-SystemContext]]: RideDemo, the rider and driver, and the external systems
-- Container, component, code and dynamic diagrams: in progress (`Architecture/`)
+- [[02-Container]]: the app, Cloud Functions, Firestore, Auth and the external services
+- [[03-Component-App]]: inside the app: routes, features, hooks, services, pure logic
+- [[04-Component-Functions]]: inside Cloud Functions: each function and its dependencies
+- [[05-Code]]: entity summary and shared types (fields live in the Data Model)
+- [[06-Dynamic-Diagrams]]: runtime flows: request a ride, live location and ETA, complete and capture
 
 ### Data Model
 
