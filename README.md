@@ -41,7 +41,7 @@ This vault lives **outside the code repo** (`C:\Users\mbg91918\RideDemo-Docs`) s
 
 ### Coming next
 
-- `SystemDesign/C4-Diagrams/`: architecture (C4 levels 1 to 4 plus dynamic flows)
+- `Architecture/`: C4 diagrams, levels 1 to 4 plus dynamic flows ([[00-C4-Overview|Architecture]])
 - `Database/`: data model, one subfolder per collection ([[Database_Overview|Data Model]])
 - `Tickets/`, `Decisions/`, `Daily_Log/`, glossary, interview talking points
 
