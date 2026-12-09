@@ -53,7 +53,7 @@ This vault lives **outside the code repo** (`C:\Users\mbg91918\RideDemo-Docs`) s
 
 ### Data Model
 
-- [[Database_Overview|Data Model overview]]: in progress (`Database/`, one subfolder per collection)
+- [[Database_Overview|Data Model overview]]: the full ER diagram, collections and write matrix (`Database/`, one subfolder per collection)
 - [[Trips_State_Machine]]: trip statuses and allowed transitions
 
 ### API Endpoints

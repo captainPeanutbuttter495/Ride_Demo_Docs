@@ -34,7 +34,7 @@ Developer tools around the stack. Versions are from 2026-12-08.
 | ESLint via `npx expo lint` | Expo's flat config | confirmed |
 | Prettier | default config, plus `eslint-config-prettier` so the two don't fight | confirmed (decided 2026-12-08) |
 
-**Shared code copy (decided 2026-12-08):** a prebuild script in `functions/` (run before `build`, `serve` and `deploy`) copies the app's `src/lib/` into `functions/src/shared/`. The copy is generated, so it is gitignored and never edited by hand. No npm workspace.
+**Shared code copy (decided 2026-12-08):** a prebuild script in `functions/` (run before `build`, `serve` and `deploy`) copies the app's `src/lib/` into `functions/src/shared/`. The copy is generated, so it is never edited by hand. Whether it is gitignored is decided when the project is scaffolded. No npm workspace.
 
 **Installing packages:** always `npx expo install <pkg>` for anything with native code, so the version matches SDK 58. Plain `npm install` only for pure JS dev tools.
 

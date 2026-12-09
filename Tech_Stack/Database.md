@@ -63,7 +63,7 @@ The throttle is a pure function in `lib/` and is unit tested (see [[Testing]]).
 
 ## Geo queries *(later phase, out of scope for the demo)*
 
-Firestore has no native "drivers within 3 km" query. The usual fix is **geohashes** (`geofire-common`): store a geohash string, then query a few prefix ranges. **Decided 2026-12-08: out of scope for the demo.** The demo has one driver (a friend's phone, later a simulated driver), so a `searching` trip is simply shown to online drivers. There is no geohash field in the model or the rules for now; it is a documented next step for the Play Store app.
+Firestore has no native "drivers within 3 km" query. The usual fix is **geohashes** (`geofire-common`): store a geohash string, then query a few prefix ranges. **Decided 2026-12-08: out of scope for the demo.** The demo has one driver (my phone, with a friend's phone as the rider; later a simulated driver), so a `searching` trip is shown to every online driver once its card is authorized (`payment.status: 'requires_capture'`). There is no geohash field in the model or the rules for now; it is a documented next step for the Play Store app.
 
 ---
 

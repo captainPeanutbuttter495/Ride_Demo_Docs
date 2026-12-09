@@ -102,7 +102,7 @@ flowchart TD
 
 ## Decisions (all 11 decided 2026-12-08)
 
-| # | Question | Recommendation | Why |
+| # | Question | Decision | Why |
 |---|----------|----------------|-----|
 | 1 | Firebase JS SDK or React Native Firebase (`@react-native-firebase/*`)? | **JS SDK** (**decided 2026-12-08**), plus `@react-native-async-storage/async-storage` for auth persistence | Runs in Expo Go, so days 1 to 5 need no native build. AsyncStorage keeps the anonymous uid across app restarts (`getReactNativePersistence`). RN Firebase is faster and has native background support, but it requires a dev build from day 1. |
 | 2 | State library (Zustand, Redux Toolkit) or plain React? | **Plain React + context** (**decided 2026-12-08**) | The real "state" is Firestore documents arriving through listeners. A store library adds code I'd have to explain without solving a problem I have yet. |
