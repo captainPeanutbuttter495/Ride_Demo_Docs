@@ -40,7 +40,7 @@ export interface CompleteTripOutput {
 
 ---
 
-## Final Fare *(open decision, recommendation below)*
+## Final Fare *(open decision #11, recommendation below)*
 
 A manual-capture PaymentIntent **can't capture more than it authorized**. The options:
 
