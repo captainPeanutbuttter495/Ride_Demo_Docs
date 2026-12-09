@@ -7,7 +7,7 @@ tags: [tech-stack, overview]
 
 # Tech Stack
 
-Every technology RideDemo will use, why it was chosen, and what was rejected. Nothing is built yet (2026-12-08), so the "Status" column says whether a choice is **confirmed** or still an **open decision**. Versions are the npm `latest` on 2026-12-08; the app scaffold pins the exact versions that match Expo SDK 58.
+Every technology RideDemo will use, why it was chosen, and what was rejected. Nothing is built yet (2026-12-08), so the "Status" column says whether a choice is **confirmed** and, where it came from a decision below, which one and when. Versions are the npm `latest` on 2026-12-08; the app scaffold pins the exact versions that match Expo SDK 58.
 
 ---
 
@@ -100,7 +100,7 @@ flowchart TD
 
 ---
 
-## Open decisions (need my answer before the package is installed)
+## Decisions (all 11 decided 2026-12-08)
 
 | # | Question | Recommendation | Why |
 |---|----------|----------------|-----|

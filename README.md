@@ -22,7 +22,7 @@ This vault lives **outside the code repo** (`C:\Users\mbg91918\RideDemo-Docs`) s
 - The tech stack has been chosen and documented. See [[Tech_Stack/README|Tech Stack]].
 - The backend is **Firebase Cloud Functions (2nd gen, TypeScript)** (confirmed 2026-12-08).
 - Trip statuses confirmed: `searching`, `accepted`, `arrived`, `in_progress`, `completed`, `cancelled` (a request no driver accepts is cancelled by the system).
-- Documented: tech stack, architecture (C4), data model, API endpoints. One open decision left (#8, simulated driver).
+- Documented: tech stack, architecture (C4), data model, API endpoints. All 11 stack decisions were made on 2026-12-08 (see [[Tech_Stack/README|Tech Stack]]).
 
 ---
 
@@ -30,7 +30,7 @@ This vault lives **outside the code repo** (`C:\Users\mbg91918\RideDemo-Docs`) s
 
 ### Tech Stack
 
-- [[Tech_Stack/README|Tech Stack overview]]: the whole stack on one page, plus open decisions
+- [[Tech_Stack/README|Tech Stack overview]]: the whole stack on one page, plus the 11 decisions
 - [[Frontend]]: Expo, Expo Router, maps, location, state
 - [[Backend]]: Cloud Functions, endpoints, secrets
 - [[Database]]: Firestore, security rules, cost model
