@@ -48,8 +48,8 @@ This vault lives **outside the code repo** (`C:\Users\mbg91918\RideDemo-Docs`) s
 - [[02-Container]]: the app, Cloud Functions, Firestore, Auth and the external services
 - [[03-Component-App]]: inside the app: routes, features, hooks, services, pure logic
 - [[04-Component-Functions]]: inside Cloud Functions: each function and its dependencies
-- [[05-Code]]: entity summary and shared types (fields live in the Data Model)
-- [[06-Dynamic-Diagrams]]: runtime flows: request a ride, live location and ETA, complete and capture
+- [[05-Code]]: entity summary and the pure logic modules (state machine, throttle, fare)
+- [[06-Dynamic-Diagrams]]: runtime flows: request a ride, driver accepts, live location and ETA, complete and capture, cancel
 
 ### Data Model
 
