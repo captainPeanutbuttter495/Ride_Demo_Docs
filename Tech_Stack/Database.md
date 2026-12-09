@@ -7,7 +7,7 @@ tags: [tech-stack, database, firestore]
 
 # Database
 
-**Cloud Firestore**, a NoSQL document database with realtime listeners. The full data model (fields, indexes, state machine) gets its own notes in the next step; this note covers **why Firestore** and how it behaves.
+**Cloud Firestore**, a NoSQL document database with realtime listeners. The full data model (fields, indexes, security rules, state machine) lives in [[Database_Overview|Data Model]]; this note covers **why Firestore** and how it behaves.
 
 ---
 
@@ -38,7 +38,7 @@ tags: [tech-stack, database, firestore]
 | `trips` | ride request | Cloud Functions only (status, fare, payment) | the trip's rider and driver; drivers see `searching` trips |
 | `driverLocations` | online driver | that driver only (throttled) | riders with an active trip with that driver |
 
-Details: the data model notes (coming next).
+Details: [[Database_Overview|Data Model]] and [[Trips_State_Machine]].
 
 ---
 
@@ -73,3 +73,4 @@ Firestore has no native "drivers within 3 km" query. The usual fix is **geohashe
 - [[Tech_Stack/README|Tech Stack]]
 - [[Backend]]
 - [[Testing]]
+- [[Database_Overview|Data Model]]
