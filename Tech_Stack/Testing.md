@@ -15,7 +15,7 @@ Jest is the test runner everywhere: in the app (with the `jest-expo` preset) and
 
 | Layer | Tool | What it covers | Status |
 |-------|------|----------------|--------|
-| Pure logic | Jest 30 + `jest-expo` 58 | trip state transitions, location throttle (time *and* distance), fare calculation, polyline decode, ETA formatting | confirmed |
+| Pure logic | Jest 30 + `jest-expo` 58 | trip state transitions, location throttle (time *and* distance, plus the 30 s heartbeat), fare calculation, polyline decode, ETA formatting | confirmed |
 | Cloud Functions logic | Jest (in `functions/`) | `updateTripStatus` rejects illegal transitions; webhook rejects bad signatures; Stripe mocked | confirmed |
 | Security rules | `@firebase/rules-unit-testing` + Firestore emulator | a rider can't set `status`; a driver can only write their own location | confirmed (decided 2026-12-08) |
 | Screens | React Native Testing Library 14 | permission-denied state shows the explanation and the Settings button | confirmed, 1 or 2 screens (decided 2026-12-08) |
@@ -29,7 +29,7 @@ Jest is the test runner everywhere: in the app (with the `jest-expo` preset) and
 
 - `canTransition('searching', 'completed') === false`
 - `canTransition('in_progress', 'completed') === true`
-- Throttle: a point 3 s later and 50 m away is skipped; 6 s later and 50 m away is sent; 60 s later but 2 m away (parked) is skipped.
+- Throttle (rule: (≥ 5 s *and* ≥ 20 m) *or* ≥ 30 s): a point 3 s later and 50 m away is skipped; 6 s later and 50 m away is sent; 10 s later but 2 m away (parked) is skipped; 30 s later but 2 m away is sent (heartbeat).
 - Fare (decided 2026-12-08): `fare = max(600, 250 + 120 × km + 30 × minutes)` in integer USD **cents** (never floating-point dollars), so a minimum fare of $6.00, base $2.50, $1.20/km, $0.30/min. Test the minimum, a normal trip and rounding. Reference: [[05-Code]].
 
 ---

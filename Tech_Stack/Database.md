@@ -40,7 +40,7 @@ tags: [tech-stack, database, firestore]
 | `driverLocations` | online driver | that driver only (position); Cloud Functions only (`activeTripId`) | only the rider on that driver's active trip (`activeTripId`) |
 | `stripeEvents` | Stripe webhook event (`evt_...` id) | `stripeWebhook` only; test-mode events only, expired by a TTL policy | nobody from the app |
 
-**Two layers of throttling on location writes:** the app throttles to 5 s *and* 20 m, and the security rules reject a write less than 4 s after the previous one. The rules are a backstop in case a buggy or modified client floods writes.
+**Two layers of throttling on location writes:** the app writes when **(at least 5 s *and* at least 20 m) *or* at least 30 s** have passed since the last write, and the security rules reject a write less than 4 s after the previous one. The 30 s **heartbeat** (decided 2026-12-08) keeps a parked driver inside the 60 s freshness rule below. The rules are a backstop in case a buggy or modified client floods writes.
 
 **Stale drivers (decided 2026-12-08):** a driver whose `driverLocations.updatedAt` is older than **60 s** counts as offline. This is a read-side rule: readers ignore stale documents, and no cleanup function deletes them. That saves a scheduled function and its writes; the cost is stale documents left in the collection, which is fine at demo scale.
 
@@ -53,7 +53,8 @@ Details: [[Database_Overview|Data Model]] and [[Trips_State_Machine]].
 Firestore bills **per document read, write and delete**, plus storage.
 
 - A driver writing location **every second** for a 20-minute trip = **1,200 writes**, and every rider listening gets a **read** for each one.
-- Throttled to **every 5 s *and* at least 20 m moved** = about **240 writes or fewer** (fewer when stopped at lights).
+- Throttled to **(5 s *and* 20 m) *or* a 30 s heartbeat** = at most about **240 writes** while moving; when stopped, it drops to the heartbeat's **2 writes per minute**. A driver parked for the whole 20 minutes writes about 40 times.
+- An online driver waiting for requests (parked) costs about **120 writes per hour** from heartbeats alone. That is the price of knowing who is really online.
 - The same logic applies to ETA: every recalculation is a paid Routes API call. Recalculate on a timer *and* only when the driver has moved meaningfully.
 
 The throttle is a pure function in `lib/` and is unit tested (see [[Testing]]).
