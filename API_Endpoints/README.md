@@ -23,7 +23,7 @@ The contract between the RideDemo app (`Expo_GPS/src`) and its backend (`Expo_GP
 | `completeTrip` | callable | assigned driver | `completed`, final fare, **captures** the payment | [[Complete_Trip]] |
 | `refreshTripEta` | callable | assigned driver | Recomputes `trips.etaSeconds` (throttled) | [[Refresh_Trip_Eta]] (decision #7, confirmed) |
 | `simulateDriver` | callable | rider (demo toggle) | Drives a fake driver along the route | [[Simulate_Driver]] (decision #8, **later phase**) |
-| `stripeWebhook` | HTTPS | Stripe | Verifies the signature, records payment status idempotently | [[Stripe_Webhook]] |
+| `stripeWebhook` | HTTPS | Stripe | Verifies the signature, records payment status idempotently (backup writer); cancels a `searching` trip on a declined card | [[Stripe_Webhook]] |
 | `cancelStaleRequests` | scheduled, every minute | Cloud Scheduler | Cancels `searching` trips past `requestExpiresAt` (`no_driver`, or `payment_not_authorized` if the card was never confirmed) | [[Cancel_Stale_Requests]] |
 | *(no function)* | Firestore SDK | app | User doc, driver location, realtime listeners | [[Client_Direct_Firestore]] |
 

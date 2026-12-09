@@ -21,7 +21,7 @@ A public HTTPS endpoint Stripe calls when a PaymentIntent changes. It verifies t
 | Called by | Stripe (test mode). Locally: `stripe listen --forward-to <emulator URL>/stripeWebhook` |
 | Auth | `Stripe-Signature` header verified with `STRIPE_WEBHOOK_SECRET`. No Firebase auth. |
 | Secrets | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` |
-| Writes | `stripeEvents/{eventId}` (create), `trips/{tripId}.payment.status`, `updatedAt` |
+| Writes | `stripeEvents/{eventId}` (create), `trips/{tripId}.payment.status`, `updatedAt`; on a declined card while `searching`: the trip cancel fields, `statusHistory`, rider `users.activeTripId` |
 | Reads | `trips/{tripId}` |
 
 ---
@@ -34,11 +34,28 @@ From [[Stripe_Events_Model]]:
 |--------------|------------------------|---------|
 | `payment_intent.amount_capturable_updated` | `requires_capture` | The rider confirmed the card in PaymentSheet; the hold exists. **The trip is now visible to drivers.** |
 | `payment_intent.succeeded` | `succeeded` | Captured by [[Complete_Trip]] |
-| `payment_intent.payment_failed` | `failed` | Card declined during confirmation, or capture failed |
-| `payment_intent.canceled` | `canceled` | Hold released by a cancel or [[Cancel_Stale_Requests]] |
+| `payment_intent.payment_failed` | see below | Card declined. On a `searching` trip, the webhook **cancels the trip** (decided 2026-12-08). |
+| `payment_intent.canceled` | `canceled` | Backup: the function that cancelled already wrote it |
 | anything else | — | `200 ignored_event_type`, nothing written |
 
 Configure the Stripe endpoint to send only these four event types.
+
+**Who writes `payment.status`** (decided 2026-12-08): the function that calls Stripe writes the new status, and only **after** its Stripe call succeeds. The webhook writes the same value again as a backup and never moves a status backwards. The stored status is never ahead of Stripe. `requires_capture` is the one value only the webhook writes, because the card is confirmed in the app, not by a function. `failed` now means only a failed capture in [[Complete_Trip]].
+
+### Declined card while `searching` (decided 2026-12-08)
+
+The trip is **cancelled on the first decline**. On `payment_intent.payment_failed` for a trip whose `status == 'searching'`:
+
+1. In the webhook's transaction, along with the `stripeEvents` record:
+   - Trip: `status: 'cancelled'`, `cancelledBy: 'system'`, `cancelReason: 'payment_not_authorized'`, `cancelledAt`, `etaSeconds: null`, `updatedAt`.
+   - A statusHistory entry `{ from: 'searching', to: 'cancelled', byUid: 'system', byRole: 'system', reason: 'payment_not_authorized' }`.
+   - Clear the rider's `users.activeTripId`.
+2. After commit: `paymentIntents.cancel(paymentIntentId, { idempotencyKey: 'cancel-' + tripId })`. On success, write `payment.status: 'canceled'`. On failure, log it; `payment.status` stays as it was, and cleanup is manual.
+3. Return 200.
+
+If the trip isn't `searching`, the event is recorded and the trip is left alone. If it's `completed`, the webhook writes `failed` as a backup of [[Complete_Trip]]. A late `amount_capturable_updated` on a cancelled trip can't make it visible again: the drivers' query also requires `status == 'searching'`.
+
+The rider app sees the trip go `cancelled` with `cancelReason: 'payment_not_authorized'` through its trip listener. It closes PaymentSheet, and the rider starts a **new** request (a new `requestId`; see [[Request_Ride]]).
 
 ---
 
@@ -55,6 +72,7 @@ Request: Stripe's raw JSON event body plus the `Stripe-Signature` header. The fu
 | `stripeEvents/{evt_id}` already exists | 200 | `{ "reason": "duplicate_event" }` |
 | Processed | 200 | `{ "received": true }` |
 | `metadata.tripId` missing or trip not found | 200 | `{ "reason": "trip_not_found" }`, event recorded with `tripId: null`, logged |
+| Declined card on a `searching` trip: trip cancelled, but the Stripe cancel failed | 200 | `{ "received": true }`, failure logged, manual cleanup |
 | Transaction or other failure | 500 | — (Stripe retries for up to 3 days) |
 
 These are plain HTTP responses, not the callable envelope. See the webhook table in [[Error_Envelope]].
@@ -71,10 +89,11 @@ These are plain HTTP responses, not the callable envelope. See the webhook table
    - `get(trips/{tripId})`.
    - **Never move backwards:** events can arrive out of order (`succeeded` before `amount_capturable_updated`). Apply the new status only if it ranks higher: `requires_payment_method` < `requires_capture` < `succeeded` / `canceled` / `failed`, where the last three are terminal and none overwrites another.
    - `create stripeEvents/{event.id}` with `type`, `paymentIntentId`, `tripId`, `livemode`, `receivedAt`, `processedAt`, `expireAt = receivedAt + 30 days`.
-   - Update `trips/{tripId}.payment.status` and `updatedAt`.
-5. Return 200 quickly. No Stripe API calls are made here.
+   - Update `trips/{tripId}.payment.status` and `updatedAt` (backup write, never backwards), or, for `payment_failed` on a `searching` trip, cancel the trip as described above.
+5. `payment_failed` on a `searching` trip only, after commit: `paymentIntents.cancel`, then write `payment.status: 'canceled'` if it succeeded. Every other event makes no Stripe API call.
+6. Return 200 quickly. A failed cancel is logged and still returns 200, because a Stripe retry wouldn't help: the trip is already cancelled, and cleanup is manual.
 
-The webhook **doesn't change `trips.status`**. A `payment_failed` during confirmation leaves the trip `searching` and invisible; the rider can retry in PaymentSheet, or [[Cancel_Stale_Requests]] cancels it with `payment_not_authorized`.
+The webhook changes `trips.status` in exactly one case: a declined card on a `searching` trip → `cancelled`. A rider who never confirms the card at all (no decline event) is cancelled by [[Cancel_Stale_Requests]] at `requestExpiresAt`, also with `payment_not_authorized`.
 
 ---
 

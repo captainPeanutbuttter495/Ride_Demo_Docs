@@ -51,6 +51,7 @@ A validation failure carries a field-error map, like a DRF `ValidationError`:
 | A driver tries to accept a trip that is no longer `searching` | `failed-precondition` | 400 | `trip_already_accepted` | "This trip was already accepted by another driver." | `tripId`, `status` |
 | Driver accepting while `driverLocations/{uid}` is missing, `online` is false, or `updatedAt` is older than 60 s (stale counts as offline; no cleanup function) | `failed-precondition` | 400 | `driver_offline` | "Go online to accept trips." | — |
 | `payment.status != 'requires_capture'` on accept or complete (card hold not authorized) | `failed-precondition` | 400 | `payment_not_authorized` | "Payment hasn't been authorized yet." | `paymentStatus` |
+| `requestRide.requestId` already names a trip owned by another user | `already-exists` | 409 | `request_id_taken` | "Start a new request." | — (nothing about the other trip is returned) |
 | Caller already has `users.activeTripId` set | `already-exists` | 409 | `active_trip_exists` | "You already have an active trip." | `activeTripId` |
 | `refreshTripEta` called before the minimum interval | `resource-exhausted` | 429 | `eta_throttled` | "ETA was refreshed recently." | `retryAfterSeconds` |
 | Routes API error, timeout, or no route found | `unavailable` | 503 | `routes_unavailable` | "Couldn't get a route. Try again." | — |
@@ -121,7 +122,7 @@ flowchart TD
 
 **Where external calls sit:** some endpoints call Routes or Stripe *before* their transaction (`requestRide`; `updateTripStatus` on accept and start). They first run checks 1–6 outside the transaction as a fast pre-check, so a request that would fail never costs a Routes or Stripe call. The transaction then re-runs checks 3–6 in the same order, because the trip may have changed in between. Calls that must follow the commit (capture, cancel PaymentIntent) come last.
 
-Not every endpoint runs every check: `getRoute` has no trip (it skips 3–6), and `requestRide` creates one (it skips 3 and checks `active_trip_exists` as its state check). Each endpoint note lists only the outcomes it can return.
+Not every endpoint runs every check: `getRoute` has no trip (it skips 3–6), and `requestRide` creates one: its step 3 is the idempotency lookup of `trips/{requestId}` (an existing trip of the caller's → return it; another user's → `request_id_taken`), and `active_trip_exists` is its state check. Each endpoint note lists only the outcomes it can return.
 
 ---
 
@@ -138,6 +139,7 @@ Not every endpoint runs every check: `getRoute` has no trip (it skips 3–6), an
 | `stripeEvents/{evt_id}` already exists | 200 | `{ "reason": "duplicate_event" }` | Done |
 | Processed | 200 | `{ "received": true }` | Done |
 | `metadata.tripId` missing or trip not found | 200 | `{ "reason": "trip_not_found" }` (event recorded with `tripId: null`, logged) | Done |
+| Declined card on a `searching` trip: trip cancelled, but the Stripe cancel failed | 200 | `{ "received": true }` (failure logged, manual cleanup) | Done |
 | Transaction or other failure | 500 | — | Retries for up to 3 days |
 
 Stripe retries **every** non-2xx response, not only 5xx.
@@ -159,7 +161,7 @@ export type ApiErrorReason =
   | 'not_signed_in' | 'validation_error' | 'wrong_role' | 'not_trip_participant'
   | 'trip_not_found' | 'illegal_transition' | 'trip_already_accepted'
   | 'driver_offline' | 'payment_not_authorized' | 'eta_not_available'
-  | 'active_trip_exists' | 'eta_throttled' | 'routes_unavailable' | 'payment_failed';
+  | 'active_trip_exists' | 'request_id_taken' | 'eta_throttled' | 'routes_unavailable' | 'payment_failed';
 ```
 
 ---
