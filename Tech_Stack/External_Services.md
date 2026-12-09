@@ -34,7 +34,7 @@ The third-party APIs RideDemo depends on, and **which key each one uses and wher
 | Create / capture / cancel PaymentIntent | Cloud Functions (`stripe` Node SDK) | **secret key** `sk_test_...`, in Secret Manager |
 | Webhook signature check | Cloud Functions | **webhook signing secret** `whsec_...`, in Secret Manager |
 
-Flow: request ride → function creates a PaymentIntent with `capture_method: manual` and returns its `client_secret` → app shows PaymentSheet and confirms (the card is **authorized**, not charged) → trip completes → function **captures** the final amount → the webhook confirms `payment_intent.succeeded`.
+Flow: request ride → function creates the trip (`payment.status: 'requires_payment_method'`, hidden from drivers) and a PaymentIntent with `capture_method: manual`, and returns its `client_secret` → app shows PaymentSheet and confirms (the card is **authorized**, not charged) → Stripe sends **`payment_intent.amount_capturable_updated`** → `stripeWebhook` sets `payment.status: 'requires_capture'`, and only now do drivers see the trip → trip completes → function **captures** the upfront fare → Stripe sends **`payment_intent.succeeded`** → the webhook records the payment as paid. A cancelled trip cancels the PaymentIntent instead, which releases the hold (`payment_intent.canceled`).
 
 Test cards (e.g. `4242 4242 4242 4242`) and the **Stripe CLI** (`stripe listen --forward-to ...`) let webhooks reach the local emulator.
 

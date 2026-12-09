@@ -35,9 +35,9 @@ tags: [tech-stack, database, firestore]
 | Collection | One document per | Written by | Read by |
 |------------|------------------|------------|---------|
 | `users` | signed-in user (anonymous uid) | the user (role, name) | the user |
-| `trips` | ride request | Cloud Functions only (status, fare, payment, ETA, `requestExpiresAt`) | the trip's rider and driver; drivers see `searching` trips |
+| `trips` | ride request | Cloud Functions only (status, fare, payment, ETA, `requestExpiresAt` = created + 2 min) | the trip's rider and driver; drivers see a `searching` trip only once `payment.status` is `requires_capture` (card authorized) |
 | `trips/{id}/statusHistory` | status change (audit trail) | Cloud Functions only | the trip's rider and driver |
-| `driverLocations` | online driver | that driver only (position); Cloud Functions only (`activeTripId`) | the rider whose active trip matches `activeTripId` |
+| `driverLocations` | online driver | that driver only (position); Cloud Functions only (`activeTripId`) | only the rider on that driver's active trip (`activeTripId`) |
 | `stripeEvents` | Stripe webhook event (`evt_...` id) | `stripeWebhook` only; test-mode events only, expired by a TTL policy | nobody from the app |
 
 **Two layers of throttling on location writes:** the app throttles to 5 s *and* 20 m, and the security rules reject a write less than 4 s after the previous one. The rules are a backstop in case a buggy or modified client floods writes.
@@ -58,9 +58,9 @@ The throttle is a pure function in `lib/` and is unit tested (see [[Testing]]).
 
 ---
 
-## Geo queries *(later)*
+## Geo queries *(later phase, out of scope for the demo)*
 
-Firestore has no native "drivers within 3 km" query. The usual fix is **geohashes** (`geofire-common`): store a geohash string, then query a few prefix ranges. For the demo (one simulated driver) this may not be needed. It stays a documented next step.
+Firestore has no native "drivers within 3 km" query. The usual fix is **geohashes** (`geofire-common`): store a geohash string, then query a few prefix ranges. **Decided 2026-12-08: out of scope for the demo.** The demo has one driver (a friend's phone, later a simulated driver), so a `searching` trip is simply shown to online drivers. There is no geohash field in the model or the rules for now; it is a documented next step for the Play Store app.
 
 ---
 
