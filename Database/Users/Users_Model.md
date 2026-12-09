@@ -98,7 +98,7 @@ erDiagram
 | `FK` | Stored reference (a doc ID in a string). Not enforced by Firestore. |
 | `\|\|--o{` | A user has zero or many trips as rider |
 | `\|o--o{` | A user has zero or many trips as driver; a trip has zero or one driver |
-| `\|\|--o\|` | Only drivers have a `driverLocations` doc |
+| `\|\|--o\|` | The app only creates a `driverLocations` doc for drivers (the rules check ownership, not role) |
 
 All *(planned)*.
 

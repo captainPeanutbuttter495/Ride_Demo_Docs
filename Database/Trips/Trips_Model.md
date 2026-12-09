@@ -31,13 +31,13 @@ One document per ride request: the center of the data model. Both apps render th
 | `riderId` | string (FK `users`) | yes | `requestRide` | Caller's uid |
 | `riderName` | string | yes | `requestRide` | Copied from `users.displayName` so the driver never reads the rider's user doc |
 | `driverId` | string (FK `users`) \| null | yes | `updateTripStatus` (accept) | `null` while `searching` |
-| `driverName` | string \| null | yes | `updateTripStatus` (accept) | Denormalized, same reason |
+| `driverName` | string \| null | yes | `updateTripStatus` (accept) | Denormalized, same reason. If the driver cancels after accepting, `driverId` and `driverName` are **kept** (the trip records who cancelled). |
 | `status` | `TripStatus` | yes | functions | See [[Trips_State_Machine]] |
 | `pickup` | `{ location: GeoPoint, address: string }` | yes | `requestRide` | Rider's position at request time |
 | `dropoff` | `{ location: GeoPoint, address: string }` | yes | `requestRide` | Tapped on the map |
 | `route` | `{ polyline: string, distanceMeters: number, durationSeconds: number }` | yes | `requestRide` | From the Routes API (pickup to dropoff). `polyline` is Google's encoded polyline. |
 | `fare` | `{ estimateCents: number, finalCents: number \| null, currency: 'usd' }` | yes | `requestRide`, `completeTrip` | Integer cents. Formula: `max(600, 250 + 120 per km + 30 per minute)` from `route` (see [[05-Code]]). **Upfront pricing:** the estimate is computed at request, and `completeTrip` sets `finalCents = estimateCents`. The capture can never exceed the hold. |
-| `etaSeconds` | number \| null | yes | `refreshTripEta` (and on accept) | Driver to pickup while `accepted`, to dropoff while `in_progress`. Only the assigned driver can call `refreshTripEta`. The server enforces a minimum interval using `etaUpdatedAt`. |
+| `etaSeconds` | number \| null | yes | `updateTripStatus` (accept, start), `refreshTripEta` | To pickup while `accepted` (set on accept), `0` on `arrived`, to dropoff while `in_progress` (set on start), `null` on complete or cancel. Accept and start use the shared ETA helper; if its Routes call fails, the transition still succeeds with `null`. Only the assigned driver can call `refreshTripEta`, and the server enforces a minimum interval using `etaUpdatedAt`. |
 | `etaUpdatedAt` | timestamp \| null | yes | functions | Lets the app count down between refreshes |
 | `payment` | `{ paymentIntentId: string, status: PaymentStatus }` | yes | `requestRide`, `stripeWebhook`, `completeTrip`, cancels | `requires_payment_method` when created (the app hasn't confirmed the card yet). `requires_capture` once the hold is authorized (`amount_capturable_updated` webhook); **only then can drivers see the trip**. Then `succeeded`, `canceled` or `failed`. |
 | `cancelledBy` | `'rider' \| 'driver' \| 'system'` \| null | yes | cancel paths | `system` = `cancelStaleRequests` |
@@ -95,7 +95,7 @@ export interface TripDoc {
   "riderId": "k3Jd8sQ2xYb9LmN4F2A",
   "riderName": "Rider 4F2A",
   "driverId": "Zp0aW1eR5tY6uI7oP8C1",
-  "driverName": "Driver 8C1",
+  "driverName": "Driver P8C1",
   "status": "in_progress",
   "pickup":  { "location": { "latitude": 34.2410, "longitude": -118.5290 }, "address": "18111 Nordhoff St" },
   "dropoff": { "location": { "latitude": 34.2165, "longitude": -118.5540 }, "address": "Reseda Blvd & Vanowen St" },
@@ -166,7 +166,7 @@ Some fields (names, milestone timestamps) are left out of the diagram for space;
 | Actor | Read | Write |
 |-------|------|-------|
 | The rider (`riderId`) | yes | **no**: calls `requestRide`, `updateTripStatus` (cancel) |
-| The assigned driver (`driverId`) | yes | **no**: calls `updateTripStatus`, `completeTrip` |
+| The assigned driver (`driverId`) | yes | **no**: calls `updateTripStatus`, `completeTrip`, `refreshTripEta` |
 | Any driver | only while `status == 'searching'` **and** `payment.status == 'requires_capture'` | no |
 | Everyone else | no | no |
 | Cloud Functions | yes | yes (Admin SDK) |

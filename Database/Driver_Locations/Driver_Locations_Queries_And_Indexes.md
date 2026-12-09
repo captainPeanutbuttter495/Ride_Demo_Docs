@@ -19,7 +19,7 @@ tags: [database, firestore, driver-locations, indexes]
 |---|-----|-------------------|-------|-------|
 | 1 | Driver | Driver Home / Driver Trip | `setDoc` / `updateDoc(doc(db, 'driverLocations', uid), ...)`, throttled | none |
 | 2 | Rider | Rider Trip: live car marker | `onSnapshot(doc(db, 'driverLocations', trip.driverId))` from `accepted` until `completed` / `cancelled` | none |
-| 3 | Functions | `updateTripStatus`, `completeTrip`, cancels, `cancelStaleRequests` | `update({ activeTripId })` | none |
+| 3 | Functions | `updateTripStatus` (accept, cancel after accept), `completeTrip` | `update({ activeTripId })` | none |
 | 4 | Functions | `refreshTripEta` | `get()` the driver's location to compute the ETA from | none |
 | 5 | *(later phase)* Rider Home | nearby cars | `geofire-common` `geohashQueryBounds(center, radius)` → several `where('geohash', '>=', start)`, `where('geohash', '<=', end)` with `where('online', '==', true)` | composite (below) |
 

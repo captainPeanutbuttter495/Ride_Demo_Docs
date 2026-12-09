@@ -112,7 +112,7 @@ erDiagram
 
 | Notation | Meaning |
 |----------|---------|
-| `\|\|--o\|` | A user has zero or one location doc (only drivers) |
+| `\|\|--o\|` | A user has zero or one location doc. The app only creates it for drivers, and the server-side accept check requires role `driver`. The rules check ownership, not role: a role check would cost a `get()` on every 5 s write. |
 | `\|o--o\|` | A driver is on zero or one trip at a time |
 | `FK` | Stored reference, not enforced by Firestore |
 

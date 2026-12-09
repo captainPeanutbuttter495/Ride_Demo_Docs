@@ -30,10 +30,10 @@ One document per Stripe webhook event that `stripeWebhook` has processed. Its on
 |-------|------|----------|------------|-------|
 | `type` | string | yes | `stripeWebhook` | `payment_intent.amount_capturable_updated` → trip `payment.status = requires_capture` (the trip becomes visible to drivers); `payment_intent.succeeded` → `succeeded`; `payment_intent.payment_failed` → `failed`; `payment_intent.canceled` → `canceled` |
 | `paymentIntentId` | string | yes | `stripeWebhook` | `pi_...` |
-| `tripId` | string (FK `trips`) \| null | yes | `stripeWebhook` | From the PaymentIntent's `metadata.tripId`, set by `requestRide`. `null` if missing (logged, not applied). |
+| `tripId` | string (FK `trips`) \| null | yes | `stripeWebhook` | From the PaymentIntent's `metadata.tripId`, set by `requestRide`. `null` if missing or the trip isn't found: the event is still recorded and the webhook returns 200. |
 | `livemode` | boolean | yes | `stripeWebhook` | Always `false` in this project (test mode). A `true` value is rejected. |
 | `receivedAt` | timestamp | yes | `stripeWebhook` | Server timestamp |
-| `processedAt` | timestamp \| null | yes | `stripeWebhook` | Set when the trip update succeeded |
+| `processedAt` | timestamp \| null | yes | `stripeWebhook` | Written in the **same transaction** as the event doc, so it equals `receivedAt` when the trip was updated. `null` when no trip was updated (`tripId` null or the trip not found). It is never written later. |
 | `expireAt` | timestamp | yes | `stripeWebhook` | `receivedAt + 30 days`, the TTL field |
 
 ```ts
@@ -73,7 +73,7 @@ export interface StripeEventDoc {
 1. Verify the signature with `stripe.webhooks.constructEvent(rawBody, sig, STRIPE_WEBHOOK_SECRET)`. If it fails, return **400** and write nothing.
 2. Start a Firestore transaction:
    - `get(stripeEvents/{event.id})`. If it exists, this is a retry: **commit nothing, return 200**.
-   - Otherwise `create` the event doc and update `trips/{tripId}.payment.status` in the same transaction.
+   - Otherwise `create` the event doc and update `trips/{tripId}.payment.status` in the same transaction. If there is no trip, the event doc is still created (`tripId` and `processedAt` null) and the webhook returns 200, so Stripe stops retrying.
 3. Return **200** quickly. Stripe treats anything other than 2xx as a failure and retries.
 
 Because the event doc and the trip update commit together, a crash halfway can't leave "marked processed but trip not updated".
@@ -116,7 +116,7 @@ All *(planned)*. The Stripe API itself is an external system and isn't drawn her
 | Actor | Read | Write |
 |-------|------|-------|
 | Any client | no | no |
-| `stripeWebhook` | yes | create, set `processedAt` |
+| `stripeWebhook` | yes | create only (all fields in one transaction) |
 
 ---
 

@@ -87,14 +87,14 @@ erDiagram
 
 ### Legend
 
-| Notation | Meaning |
-|----------|---------|
-| `PK` | The document ID. Firestore has no other primary key. |
-| `FK` | A **stored reference** (a document ID kept in a string field). Firestore does **not** enforce it: no cascades, no integrity check. Cloud Functions keep it consistent. |
-| `map` | A nested object inside the same document (no separate read). |
-| `\|\|--o{` | One to zero-or-many. `\|o--o{`: zero-or-one to zero-or-many (a trip has no driver while `searching`). |
-| `\|\|--o\|` | One to zero-or-one (only users with role `driver` have a location doc). |
-| `\|\|--\|{` | One to one-or-many (every trip has at least its creation entry). |
+| Notation    | Meaning                                                                                                                                                                |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PK`        | The document ID. Firestore has no other primary key.                                                                                                                   |
+| `FK`        | A **stored reference** (a document ID kept in a string field). Firestore does **not** enforce it: no cascades, no integrity check. Cloud Functions keep it consistent. |
+| `map`       | A nested object inside the same document (no separate read).                                                                                                           |
+| `\|\|--o{`  | One to zero-or-many. `\|o--o{`: zero-or-one to zero-or-many (a trip has no driver while `searching`).                                                                  |
+| `\|\|--o\|` | One to zero-or-one (the app creates a location doc only for drivers, and the server-side accept check requires role `driver`; the rules check ownership, not role).                                                                                                |
+| `\|\|--\|{` | One to one-or-many (every trip has at least its creation entry).                                                                                                       |
 
 Everything in this diagram is *(planned)*.
 
@@ -105,7 +105,7 @@ Everything in this diagram is *(planned)*.
 | Collection | Path | Doc ID | One document per | Written by | Read by | Notes |
 |------------|------|--------|------------------|------------|---------|-------|
 | Users | `users/{uid}` | Auth uid | signed-in user | the user (`role`, `displayName`); functions (`activeTripId`, `stripeCustomerId`) | the user | [[Users_Model]] |
-| Trips | `trips/{tripId}` | auto ID | ride request | **Cloud Functions only** | the trip's rider and driver; drivers see `searching` trips | [[Trips_Model]], [[Trips_State_Machine]] |
+| Trips | `trips/{tripId}` | auto ID | ride request | **Cloud Functions only** | the trip's rider and driver; drivers see `searching` trips only once `payment.status` is `requires_capture` | [[Trips_Model]], [[Trips_State_Machine]] |
 | Status History | `trips/{tripId}/statusHistory/{entryId}` | auto ID | status change | **Cloud Functions only** | the trip's rider and driver | [[Status_History_Model]] |
 | Driver Locations | `driverLocations/{driverUid}` | driver uid | driver | that driver only (throttled); functions (`activeTripId`) | the driver; the rider on that driver's active trip | [[Driver_Locations_Model]] |
 | Stripe Events | `stripeEvents/{eventId}` | Stripe `evt_` ID | processed webhook event | `stripeWebhook` only | nobody (server only) | [[Stripe_Events_Model]] |
@@ -132,7 +132,7 @@ The rule of thumb: **the client writes only what it alone knows** (its own role,
 | `trips.payment.status` | functions | `requestRide` (`requires_payment_method`), `stripeWebhook` (`requires_capture` and later), `completeTrip`, cancels | Comes from Stripe. Drivers see a trip only once it is `requires_capture`. |
 | `statusHistory/*` | functions | same transaction as each status change | Audit trail must be trustworthy |
 | `driverLocations/{uid}` position fields | client (driver) | — | High-frequency; a function hop would add latency and cost |
-| `driverLocations.activeTripId` | functions | `updateTripStatus`, `completeTrip`, `cancelStaleRequests` | Drives the rider's read permission |
+| `driverLocations.activeTripId` | functions | `updateTripStatus` (accept, cancel), `completeTrip` | Drives the rider's read permission |
 | `stripeEvents/*` | functions | `stripeWebhook` | Idempotency record |
 
 ---
@@ -156,13 +156,13 @@ The rule of thumb: **the client writes only what it alone knows** (its own role,
 
 | Operation | Count | Notes |
 |-----------|-------|-------|
-| Trip writes | ~6 | create, accepted, arrived, in_progress, completed, + payment status |
+| Trip writes | ~7 | create, payment authorized (`requires_capture`), accepted, arrived, in_progress, completed, payment `succeeded` |
 | Status history writes | ~5 | one per transition |
 | ETA writes | ≤ 40 | `refreshTripEta`: client asks every 30 s *and* after 200 m; server minimum 20 s |
 | Driver location writes | **~240** (vs 1,200 unthrottled) | every 5 s *and* at least 20 m moved, see [[Database]] |
 | Rider listener reads | ~240 + ~47 | one read per location write, one per trip update |
 | Driver listener reads | ~47 | trip doc updates |
-| Stripe events | 1 to 3 | one write + one read each |
+| Stripe events | ~2 to 3 | per event: 1 read (existence check) + 1 write (event doc); its trip update is counted under trip writes |
 
 So roughly **290 writes and 340 reads per trip** with throttling, against ~1,250 writes and ~1,300 reads without it. Location dominates, which is why throttling is the main cost lever.
 
@@ -177,7 +177,7 @@ None. Everything is either in **Decided** below or deferred to **Known Gaps Befo
 | Decision | Outcome | Date |
 |----------|---------|------|
 | Trip statuses | `searching`, `accepted`, `arrived`, `in_progress`, `completed`, `cancelled`; no `expired` (timeouts are system cancels) | 2026-12-08 |
-| Who writes `etaSeconds` (decision #7) | A dedicated `refreshTripEta` callable. Only the assigned driver can call it, with a server-side minimum interval. `getRoute` stays a read-only preview. | 2026-12-08 |
+| Who writes `etaSeconds` (decision #7, numbering from [[Tech_Stack/README\|Tech Stack]]) | A dedicated `refreshTripEta` callable. Only the assigned driver can call it, with a server-side minimum interval. `getRoute` stays a read-only preview. | 2026-12-08 |
 | Final fare | Upfront pricing: `finalCents = estimateCents`, so the capture never exceeds the hold | 2026-12-08 |
 | Who may read `driverLocations` | Only the rider on that driver's active trip. Rules keep `list: false`. Location is personal data (Play Store **Data safety** form), and a friend tests as a real second user. | 2026-12-08 |
 | Geohash / nearby cars | *(later phase)*, out of scope for the demo. `geohash` is removed from the allowed keys in [[Driver_Locations_Security_Rules]]; the field, query and index are marked later phase. | 2026-12-08 |

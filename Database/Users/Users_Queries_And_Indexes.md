@@ -20,9 +20,10 @@ tags: [database, firestore, users, indexes]
 | App | Role Select screen | `setDoc(doc(db, 'users', uid), {...})` (create) | 1 write |
 | App | App start / root layout | `onSnapshot(doc(db, 'users', uid))` to get `role` and `activeTripId`, then route to the right screen | 1 read + 1 per change |
 | App | Role switch / rename | `updateDoc(...)` | 1 write |
-| `requestRide` | function | read rider doc (check no `activeTripId`), set `activeTripId` and `stripeCustomerId` in the trip transaction | 1 read, 1 write |
-| `updateTripStatus` (accept) | function | read driver doc (role `driver`, no active trip), set `activeTripId` | 1 read, 1 write |
-| `completeTrip`, cancels, `cancelStaleRequests` | function | clear `activeTripId` on rider and driver | 2 writes |
+| `requestRide` | function | read rider doc (check role `rider` and no `activeTripId`), set `activeTripId` and `stripeCustomerId` in the trip transaction | 1 read, 1 write |
+| `updateTripStatus` (accept) | function | read driver doc (role `driver`, no active trip); also checks the driver's `driverLocations` doc is `online` and no more than 60 s old, and the trip's `payment.status` is `requires_capture`; then set `activeTripId` | 2 reads, 1 write |
+| `completeTrip`, cancels after accept | function | clear `activeTripId` on rider and driver | 2 writes |
+| rider cancel while `searching`, `cancelStaleRequests` | function | clear the rider's `activeTripId` only (no driver yet) | 1 write |
 
 ---
 
