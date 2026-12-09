@@ -32,7 +32,7 @@ Developer tools around the stack. Versions are from 2026-12-08.
 | TypeScript `strict` | `tsconfig.json` from the Expo template + `"strict": true` | confirmed |
 | `tsc --noEmit` | type check without building | confirmed |
 | ESLint via `npx expo lint` | Expo's flat config | confirmed |
-| Prettier | default config, plus `eslint-config-prettier` so the two don't fight | open decision |
+| Prettier | default config, plus `eslint-config-prettier` so the two don't fight | confirmed (decided 2026-12-08) |
 
 **Installing packages:** always `npx expo install <pkg>` for anything with native code, so the version matches SDK 58. Plain `npm install` only for pure JS dev tools.
 

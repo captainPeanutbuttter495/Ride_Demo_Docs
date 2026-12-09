@@ -17,8 +17,8 @@ Jest is the test runner everywhere: in the app (with the `jest-expo` preset) and
 |-------|------|----------------|--------|
 | Pure logic | Jest 30 + `jest-expo` 58 | trip state transitions, location throttle (time *and* distance), fare calculation, polyline decode, ETA formatting | confirmed |
 | Cloud Functions logic | Jest (in `functions/`) | `updateTripStatus` rejects illegal transitions; webhook rejects bad signatures; Stripe mocked | confirmed |
-| Security rules | `@firebase/rules-unit-testing` + Firestore emulator | a rider can't set `status`; a driver can only write their own location | open decision |
-| Screens | React Native Testing Library 14 | permission-denied state shows the explanation and the Settings button | open decision |
+| Security rules | `@firebase/rules-unit-testing` + Firestore emulator | a rider can't set `status`; a driver can only write their own location | confirmed (decided 2026-12-08) |
+| Screens | React Native Testing Library 14 | permission-denied state shows the explanation and the Settings button | confirmed, 1 or 2 screens (decided 2026-12-08) |
 | On device | manual, Android phone, with a checklist per ticket | real GPS, the map following the user, background location | confirmed |
 
 **Not planned:** end-to-end UI automation (Detox, Maestro). It is too much setup for 9 days. It is worth mentioning as the next step for the Play Store app.

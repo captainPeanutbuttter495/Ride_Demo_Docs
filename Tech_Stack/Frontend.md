@@ -22,6 +22,7 @@ The mobile app: Expo SDK 58, Expo Router, TypeScript, `react-native-maps` and `e
 | **expo-location** | Permissions, current position, `watchPositionAsync` | Expo-maintained, works in Expo Go for foreground use | `react-native-geolocation-service`: needs native setup |
 | **expo-task-manager** *(planned)* | Background location task for drivers | Required by `startLocationUpdatesAsync` | — |
 | **Firebase JS SDK** (decided 2026-12-08) | Auth + Firestore listeners from the app | Works in Expo Go | `@react-native-firebase`: native, needs a dev build |
+| **@react-native-async-storage/async-storage** (decided 2026-12-08) | Persist the Firebase Auth session (`initializeAuth` with `getReactNativePersistence`) | Without it the anonymous uid is lost on every restart, so a rider or driver would become a new user and lose their trip | `expo-secure-store`: encrypted, but not what Firebase's persistence helper expects |
 | **@stripe/stripe-react-native** (PaymentSheet, decided 2026-12-08) | PaymentSheet in test mode | Native card UI; secret stays on the server | Hosted Checkout in a WebView |
 
 ---
@@ -45,7 +46,7 @@ The rule that makes this work: **screens compose, features own UI, services own 
 
 ## State
 
-There is no state library (open decision #2 in [[Tech_Stack/README|Tech Stack]]). State comes from three places:
+There is no state library (decision #2, decided 2026-12-08; see [[Tech_Stack/README|Tech Stack]]). State comes from three places:
 
 | Kind | Where it lives | Example |
 |------|----------------|---------|
