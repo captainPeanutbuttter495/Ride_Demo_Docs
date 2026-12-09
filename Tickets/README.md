@@ -27,17 +27,17 @@ tags: [tickets, plan, phases]
 
 | Feature | What it is | Source docs | Phase |
 |---|---|---|---|
-| Project foundation | Expo app, Firebase emulators, Functions, lint, tests | [[Tooling]] · [[Config_And_Secrets]] · [[Testing]] | [[Phase_00_Repo_Setup\|0]] |
-| Auth and roles | Anonymous sign-in, `users` doc, rider or driver | [[Users_Model]] · [[Users_Security_Rules]] | [[Phase_01_Auth_And_Roles\|1]] |
-| Map and location | Permission screen, map, own position | [[Frontend]] · [[03-Component-App]] | [[Phase_02_Map_And_Location\|2]] |
-| Route and fare preview | `getRoute`, polyline, upfront fare | [[Get_Route]] · [[05-Code]] | [[Phase_03_Route_Preview\|3]] |
-| Trip lifecycle | Request, accept, arrived, start, complete, cancel | [[Trips_State_Machine]] · [[Request_Ride]] · [[Update_Trip_Status]] · [[Complete_Trip]] | [[Phase_04_Trip_Lifecycle\|4]] |
-| Live tracking and ETA | Driver marker on the rider's map, ETA refresh | [[Driver_Locations_Model]] · [[Refresh_Trip_Eta]] | [[Phase_05_Live_Tracking_And_ETA\|5]] |
-| Payments | PaymentSheet, manual capture, webhook | [[Stripe_Webhook]] · [[Stripe_Events_Model]] | [[Phase_06_Payments\|6]] |
-| Hardening | Stale requests, retries, races, full rules tests | [[Cancel_Stale_Requests]] · [[Error_Envelope]] | [[Phase_07_Hardening\|7]] |
-| Simulated driver | One-phone demo mode | [[Simulate_Driver]] | [[Phase_08_Simulated_Driver\|8]] |
-| Background location | Development build, background task | [[Build_And_Release]] | [[Phase_09_Dev_Build_And_Background_Location\|9]] |
-| Deploy and release | Cloud deploy, AAB, Play internal track | [[Build_And_Release]] · [[Backend]] | [[Phase_10_Deploy_And_Release\|10]] |
+| Project foundation | Expo app, Firebase emulators, Functions, lint, tests | [Tooling](../Tech_Stack/Tooling.md) · [Config_And_Secrets](../Tech_Stack/Config_And_Secrets.md) · [Testing](../Tech_Stack/Testing.md) | [0](Phase_00_Repo_Setup/Phase_00_Repo_Setup.md) |
+| Auth and roles | Anonymous sign-in, `users` doc, rider or driver | [Users_Model](../Database/Users/Users_Model.md) · [Users_Security_Rules](../Database/Users/Users_Security_Rules.md) | [1](Phase_01_Auth_And_Roles/Phase_01_Auth_And_Roles.md) |
+| Map and location | Permission screen, map, own position | [Frontend](../Tech_Stack/Frontend.md) · [03-Component-App](../Architecture/03-Component-App.md) | [2](Phase_02_Map_And_Location/Phase_02_Map_And_Location.md) |
+| Route and fare preview | `getRoute`, polyline, upfront fare | [Get_Route](../API_Endpoints/Callable/Get_Route.md) · [05-Code](../Architecture/05-Code.md) | [3](Phase_03_Route_Preview/Phase_03_Route_Preview.md) |
+| Trip lifecycle | Request, accept, arrived, start, complete, cancel | [Trips_State_Machine](../Database/Trips/Trips_State_Machine.md) · [Request_Ride](../API_Endpoints/Callable/Request_Ride.md) · [Update_Trip_Status](../API_Endpoints/Callable/Update_Trip_Status.md) · [Complete_Trip](../API_Endpoints/Callable/Complete_Trip.md) | [4](Phase_04_Trip_Lifecycle/Phase_04_Trip_Lifecycle.md) |
+| Live tracking and ETA | Driver marker on the rider's map, ETA refresh | [Driver_Locations_Model](../Database/Driver_Locations/Driver_Locations_Model.md) · [Refresh_Trip_Eta](../API_Endpoints/Callable/Refresh_Trip_Eta.md) | [5](Phase_05_Live_Tracking_And_ETA/Phase_05_Live_Tracking_And_ETA.md) |
+| Payments | PaymentSheet, manual capture, webhook | [Stripe_Webhook](../API_Endpoints/HTTPS/Stripe_Webhook.md) · [Stripe_Events_Model](../Database/Stripe_Events/Stripe_Events_Model.md) | [6](Phase_06_Payments/Phase_06_Payments.md) |
+| Hardening | Stale requests, retries, races, full rules tests | [Cancel_Stale_Requests](../API_Endpoints/Scheduled/Cancel_Stale_Requests.md) · [Error_Envelope](../API_Endpoints/Error_Envelope.md) | [7](Phase_07_Hardening/Phase_07_Hardening.md) |
+| Simulated driver | One-phone demo mode | [Simulate_Driver](../API_Endpoints/Callable/Simulate_Driver.md) | [8](Phase_08_Simulated_Driver/Phase_08_Simulated_Driver.md) |
+| Background location | Development build, background task | [Build_And_Release](../Tech_Stack/Build_And_Release.md) | [9](Phase_09_Dev_Build_And_Background_Location/Phase_09_Dev_Build_And_Background_Location.md) |
+| Deploy and release | Cloud deploy, AAB, Play internal track | [Build_And_Release](../Tech_Stack/Build_And_Release.md) · [Backend](../Tech_Stack/Backend.md) | [10](Phase_10_Deploy_And_Release/Phase_10_Deploy_And_Release.md) |
 
 ---
 
@@ -45,18 +45,18 @@ tags: [tickets, plan, phases]
 
 | # | Phase | Ends with | Needs | Tier | Status |
 |---|---|---|---|---|---|
-| 0 | [[Phase_00_Repo_Setup\|Repo setup]] | App in Expo Go shows a reply from a `hello` callable on the emulator | nothing | Core | not started |
-| 1 | [[Phase_01_Auth_And_Roles\|Auth and roles]] | Sign in, pick a role, land on the rider or driver home | 0 | Core | not started |
-| 2 | [[Phase_02_Map_And_Location\|Map and location]] | Map follows your position; denied permission is handled | 1 | Core | not started |
-| 3 | [[Phase_03_Route_Preview\|Route preview]] | Tap a destination, see the route and the fare | 2 | Core | not started |
-| 4 | [[Phase_04_Trip_Lifecycle\|Trip lifecycle]] | Two phones take a ride from request to complete | 3 | Core | not started |
-| 5 | [[Phase_05_Live_Tracking_And_ETA\|Live tracking and ETA]] | Rider watches the car move and the ETA count down | 4 | Core | not started |
+| 0 | [Repo setup](Phase_00_Repo_Setup/Phase_00_Repo_Setup.md) | App in Expo Go shows a reply from a `hello` callable on the emulator | nothing | Core | not started |
+| 1 | [Auth and roles](Phase_01_Auth_And_Roles/Phase_01_Auth_And_Roles.md) | Sign in, pick a role, land on the rider or driver home | 0 | Core | not started |
+| 2 | [Map and location](Phase_02_Map_And_Location/Phase_02_Map_And_Location.md) | Map follows your position; denied permission is handled | 1 | Core | not started |
+| 3 | [Route preview](Phase_03_Route_Preview/Phase_03_Route_Preview.md) | Tap a destination, see the route and the fare | 2 | Core | not started |
+| 4 | [Trip lifecycle](Phase_04_Trip_Lifecycle/Phase_04_Trip_Lifecycle.md) | Two phones take a ride from request to complete | 3 | Core | not started |
+| 5 | [Live tracking and ETA](Phase_05_Live_Tracking_And_ETA/Phase_05_Live_Tracking_And_ETA.md) | Rider watches the car move and the ETA count down | 4 | Core | not started |
 | | **Demo milestone** | **Full ride on two phones, no real payment** | | | |
-| 6 | [[Phase_06_Payments\|Payments]] | Card authorized at request, captured at completion | 4 | Plus | not started |
-| 7 | [[Phase_07_Hardening\|Hardening]] | Edge cases from the docs are handled and tested | 6 | Plus | not started |
-| 8 | [[Phase_08_Simulated_Driver\|Simulated driver]] | A ride runs on one phone | 4 | Plus | not started |
-| 9 | [[Phase_09_Dev_Build_And_Background_Location\|Dev build and background location]] | Driver keeps streaming with the screen off | 5 | Plus | not started |
-| 10 | [[Phase_10_Deploy_And_Release\|Deploy and release]] | Backend in the cloud, AAB on the Play internal track | 6, 7, 9 | Final | not started |
+| 6 | [Payments](Phase_06_Payments/Phase_06_Payments.md) | Card authorized at request, captured at completion | 4 | Plus | not started |
+| 7 | [Hardening](Phase_07_Hardening/Phase_07_Hardening.md) | Edge cases from the docs are handled and tested | 6 | Plus | not started |
+| 8 | [Simulated driver](Phase_08_Simulated_Driver/Phase_08_Simulated_Driver.md) | A ride runs on one phone | 4 | Plus | not started |
+| 9 | [Dev build and background location](Phase_09_Dev_Build_And_Background_Location/Phase_09_Dev_Build_And_Background_Location.md) | Driver keeps streaming with the screen off | 5 | Plus | not started |
+| 10 | [Deploy and release](Phase_10_Deploy_And_Release/Phase_10_Deploy_And_Release.md) | Backend in the cloud, AAB on the Play internal track | 6, 7, 9 | Final | not started |
 
 Status values: `not started` · `in progress` · `done` · `cut`.
 
@@ -92,7 +92,7 @@ The design shows a ride to drivers only when `payment.status == 'requires_captur
   - `completeTrip` skips the capture and writes `payment.status: 'succeeded'`.
   - A cancel skips the Stripe cancel and writes `payment.status: 'canceled'`.
 - Rules, the driver query and index A stay exactly as designed, so nothing is rewritten later.
-- [[Phase_06_Payments|Phase 6]] deletes the stub. It must never be deployed.
+- [Phase 6](Phase_06_Payments/Phase_06_Payments.md) deletes the stub. It must never be deployed.
 
 ---
 
@@ -114,9 +114,9 @@ The design shows a ride to drivers only when `payment.status == 'requires_captur
 
 ## Related Notes
 
-- [[Tech_Stack/README|Tech Stack]]
-- [[Architecture/README|Architecture]]
-- [[API_Endpoints/README|API Endpoints]]
-- [[Database_Overview|Data Model]]
-- [[Trips_State_Machine]]
-- [[Build_And_Release]]
+- [Tech Stack](../Tech_Stack/README.md)
+- [Architecture](../Architecture/README.md)
+- [API Endpoints](../API_Endpoints/README.md)
+- [Data Model](../Database/Database_Overview.md)
+- [Trips_State_Machine](../Database/Trips/Trips_State_Machine.md)
+- [Build_And_Release](../Tech_Stack/Build_And_Release.md)

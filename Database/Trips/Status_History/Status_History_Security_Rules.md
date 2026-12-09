@@ -56,7 +56,7 @@ match /trips/{tripId}/statusHistory/{entryId} {
 
 ## Related Notes
 
-- [[Status_History_Model]]
-- [[Status_History_Queries_And_Indexes]]
-- [[Trips_Security_Rules]]
-- [[Database_Overview|Data Model]]
+- [Status_History_Model](Status_History_Model.md)
+- [Status_History_Queries_And_Indexes](Status_History_Queries_And_Indexes.md)
+- [Trips_Security_Rules](../Trips_Security_Rules.md)
+- [Data Model](../../Database_Overview.md)

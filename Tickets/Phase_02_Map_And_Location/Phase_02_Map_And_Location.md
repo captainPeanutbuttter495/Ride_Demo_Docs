@@ -9,7 +9,7 @@ tags: [tickets, phase-2, map, location]
 
 **Goal: both home screens show a map centred on the user's position, and a denied permission is handled properly.** Nothing here needs the backend.
 
-*(planned)* · Tier: **Core** · Needs: [[Phase_01_Auth_And_Roles]] · Next: [[Phase_03_Route_Preview]]
+*(planned)* · Tier: **Core** · Needs: [Phase_01_Auth_And_Roles](../Phase_01_Auth_And_Roles/Phase_01_Auth_And_Roles.md) · Next: [Phase_03_Route_Preview](../Phase_03_Route_Preview/Phase_03_Route_Preview.md)
 
 ---
 
@@ -55,9 +55,9 @@ tags: [tickets, phase-2, map, location]
 
 ## Docs To Follow
 
-- [[Frontend]] · [[External_Services]]
-- [[03-Component-App]]
-- [[Testing]]
+- [Frontend](../../Tech_Stack/Frontend.md) · [External_Services](../../Tech_Stack/External_Services.md)
+- [03-Component-App](../../Architecture/03-Component-App.md)
+- [Testing](../../Tech_Stack/Testing.md)
 
 ---
 
@@ -71,6 +71,6 @@ tags: [tickets, phase-2, map, location]
 
 ## Related Notes
 
-- [[Tickets/README|Tickets]]
-- [[Phase_01_Auth_And_Roles]]
-- [[Phase_03_Route_Preview]]
+- [Tickets](../README.md)
+- [Phase_01_Auth_And_Roles](../Phase_01_Auth_And_Roles/Phase_01_Auth_And_Roles.md)
+- [Phase_03_Route_Preview](../Phase_03_Route_Preview/Phase_03_Route_Preview.md)

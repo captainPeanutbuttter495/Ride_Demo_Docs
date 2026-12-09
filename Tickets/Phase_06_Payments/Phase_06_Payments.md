@@ -9,7 +9,7 @@ tags: [tickets, phase-6, stripe, payments, webhook]
 
 **Goal: the rider's card is authorized when they request and captured when the trip completes, all in Stripe test mode.** This phase replaces the payments stub with the designed flow.
 
-*(planned)* · Tier: **Plus** (first one to build) · Needs: [[Phase_04_Trip_Lifecycle]] · Next: [[Phase_07_Hardening]]
+*(planned)* · Tier: **Plus** (first one to build) · Needs: [Phase_04_Trip_Lifecycle](../Phase_04_Trip_Lifecycle/Phase_04_Trip_Lifecycle.md) · Next: [Phase_07_Hardening](../Phase_07_Hardening/Phase_07_Hardening.md)
 
 ---
 
@@ -19,7 +19,7 @@ tags: [tickets, phase-6, stripe, payments, webhook]
 
 **Out:** live mode, refunds, saved-card management, the declined-card system cancel (Phase 7).
 
-> **Check first:** confirm `@stripe/stripe-react-native` runs in the current Expo Go. If it does not, the development build from [[Phase_09_Dev_Build_And_Background_Location]] has to come before this phase.
+> **Check first:** confirm `@stripe/stripe-react-native` runs in the current Expo Go. If it does not, the development build from [Phase_09_Dev_Build_And_Background_Location](../Phase_09_Dev_Build_And_Background_Location/Phase_09_Dev_Build_And_Background_Location.md) has to come before this phase.
 
 ---
 
@@ -67,10 +67,10 @@ tags: [tickets, phase-6, stripe, payments, webhook]
 
 ## Docs To Follow
 
-- [[Stripe_Webhook]] · [[Request_Ride]] · [[Complete_Trip]] · [[Update_Trip_Status]]
-- [[Stripe_Events_Model]] · [[Stripe_Events_Security_Rules]] · [[Stripe_Events_Queries_And_Indexes]]
-- [[06-Dynamic-Diagrams]] (flows 1 and 4)
-- [[External_Services]] · [[Config_And_Secrets]]
+- [Stripe_Webhook](../../API_Endpoints/HTTPS/Stripe_Webhook.md) · [Request_Ride](../../API_Endpoints/Callable/Request_Ride.md) · [Complete_Trip](../../API_Endpoints/Callable/Complete_Trip.md) · [Update_Trip_Status](../../API_Endpoints/Callable/Update_Trip_Status.md)
+- [Stripe_Events_Model](../../Database/Stripe_Events/Stripe_Events_Model.md) · [Stripe_Events_Security_Rules](../../Database/Stripe_Events/Stripe_Events_Security_Rules.md) · [Stripe_Events_Queries_And_Indexes](../../Database/Stripe_Events/Stripe_Events_Queries_And_Indexes.md)
+- [06-Dynamic-Diagrams](../../Architecture/06-Dynamic-Diagrams.md) (flows 1 and 4)
+- [External_Services](../../Tech_Stack/External_Services.md) · [Config_And_Secrets](../../Tech_Stack/Config_And_Secrets.md)
 
 ---
 
@@ -85,6 +85,6 @@ tags: [tickets, phase-6, stripe, payments, webhook]
 
 ## Related Notes
 
-- [[Tickets/README|Tickets]]
-- [[Phase_05_Live_Tracking_And_ETA]]
-- [[Phase_07_Hardening]]
+- [Tickets](../README.md)
+- [Phase_05_Live_Tracking_And_ETA](../Phase_05_Live_Tracking_And_ETA/Phase_05_Live_Tracking_And_ETA.md)
+- [Phase_07_Hardening](../Phase_07_Hardening/Phase_07_Hardening.md)

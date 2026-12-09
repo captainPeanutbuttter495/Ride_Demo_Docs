@@ -45,7 +45,7 @@ export const requestRide = onCall<RequestRideInput, Promise<RequestRideOutput>>(
 4. **Act:** state change in a Firestore transaction; external calls (Routes, Stripe) where the endpoint note says.
 5. **Return** a small typed object. The app gets the full trip from its realtime listener, not from the response.
 
-Errors always go through `fail()`; see [[Error_Envelope]].
+Errors always go through `fail()`; see [Error_Envelope](Error_Envelope.md).
 
 ---
 
@@ -54,13 +54,13 @@ Errors always go through `fail()`; see [[Error_Envelope]].
 | Rule | Why |
 |------|-----|
 | **The client never sends a price, a status it isn't allowed to set, a uid, or a role.** Identity comes from `request.auth.uid`; role from `users/{uid}`; `cancelledBy` from the caller's role. | Anything in `request.data` can be forged. |
-| **Locations in, GeoPoints stored.** Inputs use `{ lat, lng, address }`; the server converts to `{ location: GeoPoint, address }` ([[Trips_Model]] `Place`). | Plain JSON over the wire; GeoPoint is a Firestore type. |
+| **Locations in, GeoPoints stored.** Inputs use `{ lat, lng, address }`; the server converts to `{ location: GeoPoint, address }` ([Trips_Model](../Database/Trips/Trips_Model.md) `Place`). | Plain JSON over the wire; GeoPoint is a Firestore type. |
 | **Money in integer cents**, `currency: 'usd'`. | Matches Stripe `amount`; no float rounding. |
 | **Server timestamps** (`FieldValue.serverTimestamp()`) for every time field. | Phone clocks are wrong. |
-| **Every status change is one transaction** that also writes a [[Status_History_Model\|statusHistory]] entry and the `activeTripId` pointers. | The trip, the pointers and the audit trail can't disagree. |
+| **Every status change is one transaction** that also writes a [statusHistory](../Database/Trips/Status_History/Status_History_Model.md) entry and the `activeTripId` pointers. | The trip, the pointers and the audit trail can't disagree. |
 | **External calls happen outside the transaction**, before it (Routes, create PaymentIntent) or after it commits (capture, cancel PaymentIntent). | Transactions can retry; a retried Stripe call would double-charge or double-cancel. Stripe calls also pass an `idempotencyKey` (e.g. `capture-{tripId}`). |
-| **Responses are small.** Screens render from the trip listener ([[Client_Direct_Firestore]]). | One source of truth; no stale response data. |
-| **Secrets via `defineSecret`**, listed per function in `secrets: [...]`. | A function only gets the secrets it declares ([[Config_And_Secrets]]). |
+| **Responses are small.** Screens render from the trip listener ([Client_Direct_Firestore](Client_Direct_Firestore.md)). | One source of truth; no stale response data. |
+| **Secrets via `defineSecret`**, listed per function in `secrets: [...]`. | A function only gets the secrets it declares ([Config_And_Secrets](../Tech_Stack/Config_And_Secrets.md)). |
 
 ---
 
@@ -74,7 +74,7 @@ export interface Fare { estimateCents: number; finalCents: number | null; curren
 export interface RouteSummary { polyline: string; distanceMeters: number; durationSeconds: number }
 ```
 
-`TripStatus`, `PaymentStatus` and `TripDoc` come from [[Trips_Model]] and are **not redefined** here.
+`TripStatus`, `PaymentStatus` and `TripDoc` come from [Trips_Model](../Database/Trips/Trips_Model.md) and are **not redefined** here.
 
 ---
 
@@ -85,16 +85,16 @@ export interface RouteSummary { polyline: string; distanceMeters: number; durati
 | Region | `us-central1` for both Firestore and Functions, as one config value (`FUNCTIONS_REGION`) | Decided 2026-12-08 (#10) |
 | App Check | Off for the demo; turn on before the Play Store release | Decided 2026-12-08 |
 | `minInstances` | 0 (scale to zero). Cold starts of ~1–2 s are acceptable for a demo. | *(planned)* |
-| Timeout | Default 60 s; `simulateDriver` *(later phase)* longer (see [[Simulate_Driver]]) | *(planned)* |
+| Timeout | Default 60 s; `simulateDriver` *(later phase)* longer (see [Simulate_Driver](Callable/Simulate_Driver.md)) | *(planned)* |
 | Emulator | The app calls `connectFunctionsEmulator()` in dev; same code paths | *(planned)* |
 
 ---
 
 ## Related Notes
 
-- [[API_Endpoints/README|API Endpoints]]
-- [[Error_Envelope]]
-- [[Client_Direct_Firestore]]
-- [[Backend]]
-- [[Config_And_Secrets]]
-- [[Trips_Model]]
+- [API Endpoints](README.md)
+- [Error_Envelope](Error_Envelope.md)
+- [Client_Direct_Firestore](Client_Direct_Firestore.md)
+- [Backend](../Tech_Stack/Backend.md)
+- [Config_And_Secrets](../Tech_Stack/Config_And_Secrets.md)
+- [Trips_Model](../Database/Trips/Trips_Model.md)

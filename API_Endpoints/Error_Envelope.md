@@ -171,7 +171,7 @@ export type ApiErrorReason =
 | File | Purpose |
 |------|---------|
 | `functions/src/lib/errors.ts` | `fail()` helper, `ApiErrorReason` → `code` mapping |
-| `src/lib/apiTypes.ts` → copied to `functions/src/shared/apiTypes.ts` | `ApiErrorReason`, request/response types (shared; see [[API_Conventions]]) |
+| `src/lib/apiTypes.ts` → copied to `functions/src/shared/apiTypes.ts` | `ApiErrorReason`, request/response types (shared; see [API_Conventions](API_Conventions.md)) |
 | `src/services/apiErrors.ts` | Maps `FunctionsError.details.reason` to UI text |
 
 ---
@@ -185,8 +185,8 @@ export type ApiErrorReason =
 
 ## Related Notes
 
-- [[API_Endpoints/README|API Endpoints]]
-- [[API_Conventions]]
-- [[Trips_State_Machine]]
-- [[Stripe_Webhook]]
-- [[Backend]]
+- [API Endpoints](README.md)
+- [API_Conventions](API_Conventions.md)
+- [Trips_State_Machine](../Database/Trips/Trips_State_Machine.md)
+- [Stripe_Webhook](HTTPS/Stripe_Webhook.md)
+- [Backend](../Tech_Stack/Backend.md)

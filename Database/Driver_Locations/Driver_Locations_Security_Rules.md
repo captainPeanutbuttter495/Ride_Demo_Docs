@@ -103,8 +103,8 @@ match /driverLocations/{driverUid} {
 
 ## Related Notes
 
-- [[Driver_Locations_Model]]
-- [[Driver_Locations_Queries_And_Indexes]]
-- [[Trips_Security_Rules]]
-- [[Users_Security_Rules]]
-- [[Database_Overview|Data Model]]
+- [Driver_Locations_Model](Driver_Locations_Model.md)
+- [Driver_Locations_Queries_And_Indexes](Driver_Locations_Queries_And_Indexes.md)
+- [Trips_Security_Rules](../Trips/Trips_Security_Rules.md)
+- [Users_Security_Rules](../Users/Users_Security_Rules.md)
+- [Data Model](../Database_Overview.md)

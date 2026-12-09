@@ -59,7 +59,7 @@ Test cards (e.g. `4242 4242 4242 4242`) and the **Stripe CLI** (`stripe listen -
 
 ## Related Notes
 
-- [[Tech_Stack/README|Tech Stack]]
-- [[Backend]]
-- [[Config_And_Secrets]]
-- [[Build_And_Release]]
+- [Tech Stack](README.md)
+- [Backend](Backend.md)
+- [Config_And_Secrets](Config_And_Secrets.md)
+- [Build_And_Release](Build_And_Release.md)

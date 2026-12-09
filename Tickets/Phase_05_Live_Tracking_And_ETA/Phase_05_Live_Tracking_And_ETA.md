@@ -9,7 +9,7 @@ tags: [tickets, phase-5, location, eta, demo]
 
 **Goal: the rider watches the driver's car move on the map while the ETA counts down and corrects itself.** The end of this phase is the **demo milestone**.
 
-*(planned)* · Tier: **Core** · Needs: [[Phase_04_Trip_Lifecycle]] · Next: [[Phase_06_Payments]]
+*(planned)* · Tier: **Core** · Needs: [Phase_04_Trip_Lifecycle](../Phase_04_Trip_Lifecycle/Phase_04_Trip_Lifecycle.md) · Next: [Phase_06_Payments](../Phase_06_Payments/Phase_06_Payments.md)
 
 ---
 
@@ -57,10 +57,10 @@ tags: [tickets, phase-5, location, eta, demo]
 
 ## Docs To Follow
 
-- [[Refresh_Trip_Eta]]
-- [[Driver_Locations_Model]] · [[Driver_Locations_Security_Rules]] · [[Driver_Locations_Queries_And_Indexes]]
-- [[06-Dynamic-Diagrams]] (flow 3)
-- [[05-Code]] (throttle rules)
+- [Refresh_Trip_Eta](../../API_Endpoints/Callable/Refresh_Trip_Eta.md)
+- [Driver_Locations_Model](../../Database/Driver_Locations/Driver_Locations_Model.md) · [Driver_Locations_Security_Rules](../../Database/Driver_Locations/Driver_Locations_Security_Rules.md) · [Driver_Locations_Queries_And_Indexes](../../Database/Driver_Locations/Driver_Locations_Queries_And_Indexes.md)
+- [06-Dynamic-Diagrams](../../Architecture/06-Dynamic-Diagrams.md) (flow 3)
+- [05-Code](../../Architecture/05-Code.md) (throttle rules)
 
 ---
 
@@ -75,6 +75,6 @@ tags: [tickets, phase-5, location, eta, demo]
 
 ## Related Notes
 
-- [[Tickets/README|Tickets]]
-- [[Phase_04_Trip_Lifecycle]]
-- [[Phase_06_Payments]]
+- [Tickets](../README.md)
+- [Phase_04_Trip_Lifecycle](../Phase_04_Trip_Lifecycle/Phase_04_Trip_Lifecycle.md)
+- [Phase_06_Payments](../Phase_06_Payments/Phase_06_Payments.md)

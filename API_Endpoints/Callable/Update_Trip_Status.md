@@ -24,7 +24,7 @@ The only way the app changes a trip's status, except completion. It covers accep
 | External | Routes API (accept: ETA to pickup; start: ETA to dropoff); Stripe `paymentIntents.cancel` (cancel) |
 | State machine | `searching → accepted → arrived → in_progress`; `searching / accepted / arrived → cancelled` |
 
-`completed` is **not** accepted here. It moves money, so it has its own function, [[Complete_Trip]]. `to: 'completed'` fails input validation → `invalid-argument / validation_error`.
+`completed` is **not** accepted here. It moves money, so it has its own function, [Complete_Trip](Complete_Trip.md). `to: 'completed'` fails input validation → `invalid-argument / validation_error`.
 
 ---
 
@@ -51,9 +51,9 @@ export interface UpdateTripStatusOutput {
 |-------|--------|
 | `rider_cancelled` | Default for a rider cancel |
 | `driver_cancelled` | Default for a driver cancel |
-| `payment_cancelled` | The rider app, when the rider closes PaymentSheet without paying ([[Request_Ride]]) |
-| `payment_not_authorized` | System: a declined card ([[Stripe_Webhook]]) or a card never confirmed ([[Cancel_Stale_Requests]]) |
-| `no_driver` | System: no driver accepted in time ([[Cancel_Stale_Requests]]) |
+| `payment_cancelled` | The rider app, when the rider closes PaymentSheet without paying ([Request_Ride](Request_Ride.md)) |
+| `payment_not_authorized` | System: a declined card ([Stripe_Webhook](../HTTPS/Stripe_Webhook.md)) or a card never confirmed ([Cancel_Stale_Requests](../Scheduled/Cancel_Stale_Requests.md)) |
+| `no_driver` | System: no driver accepted in time ([Cancel_Stale_Requests](../Scheduled/Cancel_Stale_Requests.md)) |
 
 The app may send other free text as `reason`, but it uses these values.
 
@@ -67,7 +67,7 @@ The app may send other free text as `reason`, but it uses these values.
 
 ## Caller and Auth Check: Who May Do What
 
-Signed in (`not_signed_in`), then per transition, from the transition table in [[Trips_State_Machine]]:
+Signed in (`not_signed_in`), then per transition, from the transition table in [Trips_State_Machine](../../Database/Trips/Trips_State_Machine.md):
 
 | `to` | From | Caller must be | Extra preconditions | Writes (same transaction) |
 |------|------|----------------|---------------------|---------------------------|
@@ -79,7 +79,7 @@ Signed in (`not_signed_in`), then per transition, from the transition table in [
 
 Every row also writes `updatedAt` and a statusHistory entry `{ from, to, byUid, byRole, reason }`.
 
-- **A rider can't accept their own trip.** No separate check or reason is needed: the rider has `role == 'rider'` (`wrong_role`), and can't switch role while their `activeTripId` is set ([[Users_Security_Rules]]). Even a rider-turned-driver would still hit `active_trip_exists`.
+- **A rider can't accept their own trip.** No separate check or reason is needed: the rider has `role == 'rider'` (`wrong_role`), and can't switch role while their `activeTripId` is set ([Users_Security_Rules](../../Database/Users/Users_Security_Rules.md)). Even a rider-turned-driver would still hit `active_trip_exists`.
 - **A cancelled trip keeps `driverId` and `driverName`** after a cancel from `accepted` / `arrived` (default set 2026-12-08). The driver can still read the trip, and the history shows who was driving when it was cancelled.
 
 There is no cancel from `in_progress` (the demo ends a started trip with `completed`). There is also **no decline transition**: a driver declining a request is app-only (the card is hidden locally), with no endpoint and no field (decided 2026-12-08).
@@ -88,11 +88,11 @@ There is no cancel from `in_progress` (the demo ends a started trip with `comple
 
 ## Behavior
 
-Checks run in the one order shared by every trip callable ([[Error_Envelope]]): trip exists → who → state → payment → external calls.
+Checks run in the one order shared by every trip callable ([Error_Envelope](../Error_Envelope.md)): trip exists → who → state → payment → external calls.
 
 1. `requireAuth`, validate input.
 2. **Pre-check (outside the transaction, fail fast):** read the trip, the caller's `users` doc and, on accept, `driverLocations/{uid}`, then run checks a–d below. A request that would fail never costs a Routes call.
-3. **Accept and start only:** compute the ETA with the shared helper (the same one [[Refresh_Trip_Eta]] uses), still **before** the transaction. Accept: driver → pickup. Start: driver → dropoff. If the Routes call fails, the transition **still succeeds** with `etaSeconds: null`; the driver app's next `refreshTripEta` fills it in.
+3. **Accept and start only:** compute the ETA with the shared helper (the same one [Refresh_Trip_Eta](Refresh_Trip_Eta.md) uses), still **before** the transaction. Accept: driver → pickup. Start: driver → dropoff. If the Routes call fails, the transition **still succeeds** with `etaSeconds: null`; the driver app's next `refreshTripEta` fills it in.
 4. **Transaction:** re-read the same docs and re-run checks a–d in the same order (the trip may have changed since step 2), then write the trip, history and pointers listed above.
    - **a. Trip exists:** `trip_not_found`.
    - **b. Who:**
@@ -111,7 +111,7 @@ Checks run in the one order shared by every trip callable ([[Error_Envelope]]): 
 
 ## Outcomes
 
-`200 { tripId, status }` · `unauthenticated/not_signed_in` · `invalid-argument/validation_error` · `not-found/trip_not_found` · `permission-denied/wrong_role` · `permission-denied/not_trip_participant` · `failed-precondition/illegal_transition` · `failed-precondition/trip_already_accepted` · `failed-precondition/driver_offline` · `already-exists/active_trip_exists` · `failed-precondition/payment_not_authorized` (accept only). See [[Error_Envelope]].
+`200 { tripId, status }` · `unauthenticated/not_signed_in` · `invalid-argument/validation_error` · `not-found/trip_not_found` · `permission-denied/wrong_role` · `permission-denied/not_trip_participant` · `failed-precondition/illegal_transition` · `failed-precondition/trip_already_accepted` · `failed-precondition/driver_offline` · `already-exists/active_trip_exists` · `failed-precondition/payment_not_authorized` (accept only). See [Error_Envelope](../Error_Envelope.md).
 
 ---
 
@@ -172,11 +172,11 @@ sequenceDiagram
 
 ## Related Notes
 
-- [[API_Endpoints/README|API Endpoints]]
-- [[Trips_State_Machine]]
-- [[Trips_Model]]
-- [[Status_History_Model]]
-- [[Driver_Locations_Model]]
-- [[Complete_Trip]]
-- [[Refresh_Trip_Eta]]
-- [[Error_Envelope]]
+- [API Endpoints](../README.md)
+- [Trips_State_Machine](../../Database/Trips/Trips_State_Machine.md)
+- [Trips_Model](../../Database/Trips/Trips_Model.md)
+- [Status_History_Model](../../Database/Trips/Status_History/Status_History_Model.md)
+- [Driver_Locations_Model](../../Database/Driver_Locations/Driver_Locations_Model.md)
+- [Complete_Trip](Complete_Trip.md)
+- [Refresh_Trip_Eta](Refresh_Trip_Eta.md)
+- [Error_Envelope](../Error_Envelope.md)

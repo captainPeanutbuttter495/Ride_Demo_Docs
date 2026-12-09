@@ -7,7 +7,7 @@ tags: [database, firestore, data-model]
 
 # Database Overview (Data Model)
 
-The full **Cloud Firestore** data model for RideDemo: every collection, every field, who writes it, and who reads it. *Why* Firestore was chosen is covered in [[Database]]. This note is the entry point to the `Database/` folder, which has one subfolder per collection.
+The full **Cloud Firestore** data model for RideDemo: every collection, every field, who writes it, and who reads it. *Why* Firestore was chosen is covered in [Database](../Tech_Stack/Database.md). This note is the entry point to the `Database/` folder, which has one subfolder per collection.
 
 > **Status:** *(planned)*. No app or backend code exists yet. Field names here are the contract the app (`src/`) and the backend (`functions/`) will share as TypeScript types.
 
@@ -104,13 +104,13 @@ Everything in this diagram is *(planned)*.
 
 | Collection | Path | Doc ID | One document per | Written by | Read by | Notes |
 |------------|------|--------|------------------|------------|---------|-------|
-| Users | `users/{uid}` | Auth uid | signed-in user | the user (`role`, `displayName`); functions (`activeTripId`, `stripeCustomerId`) | the user | [[Users_Model]] |
-| Trips | `trips/{tripId}` | the app's `requestId` (one per tap, reused on retry) | ride request | **Cloud Functions only** | the trip's rider and driver; drivers see `searching` trips only once `payment.status` is `requires_capture` | [[Trips_Model]], [[Trips_State_Machine]] |
-| Status History | `trips/{tripId}/statusHistory/{entryId}` | auto ID | status change | **Cloud Functions only** | the trip's rider and driver | [[Status_History_Model]] |
-| Driver Locations | `driverLocations/{driverUid}` | driver uid | driver | that driver only (throttled); functions (`activeTripId`) | the driver; the rider on that driver's active trip | [[Driver_Locations_Model]] |
-| Stripe Events | `stripeEvents/{eventId}` | Stripe `evt_` ID | processed webhook event | `stripeWebhook` only | nobody (server only) | [[Stripe_Events_Model]] |
+| Users | `users/{uid}` | Auth uid | signed-in user | the user (`role`, `displayName`); functions (`activeTripId`, `stripeCustomerId`) | the user | [Users_Model](Users/Users_Model.md) |
+| Trips | `trips/{tripId}` | the app's `requestId` (one per tap, reused on retry) | ride request | **Cloud Functions only** | the trip's rider and driver; drivers see `searching` trips only once `payment.status` is `requires_capture` | [Trips_Model](Trips/Trips_Model.md), [Trips_State_Machine](Trips/Trips_State_Machine.md) |
+| Status History | `trips/{tripId}/statusHistory/{entryId}` | auto ID | status change | **Cloud Functions only** | the trip's rider and driver | [Status_History_Model](Trips/Status_History/Status_History_Model.md) |
+| Driver Locations | `driverLocations/{driverUid}` | driver uid | driver | that driver only (throttled); functions (`activeTripId`) | the driver; the rider on that driver's active trip | [Driver_Locations_Model](Driver_Locations/Driver_Locations_Model.md) |
+| Stripe Events | `stripeEvents/{eventId}` | Stripe `evt_` ID | processed webhook event | `stripeWebhook` only | nobody (server only) | [Stripe_Events_Model](Stripe_Events/Stripe_Events_Model.md) |
 
-This matches the outline in [[Database]], plus the two collections added for auditing and webhook idempotency.
+This matches the outline in [Database](../Tech_Stack/Database.md), plus the two collections added for auditing and webhook idempotency.
 
 ---
 
@@ -125,7 +125,7 @@ The rule of thumb: **the client writes only what it alone knows** (its own role,
 | `users.stripeCustomerId` | functions | `requestRide` | Created with the Stripe secret key |
 | Create a trip | functions | `requestRide` | Fare and PaymentIntent are computed server-side |
 | `trips.driverId` + `accepted` | functions | `updateTripStatus` | Transaction stops two drivers accepting the same trip |
-| `arrived`, `in_progress`, rider/driver cancel | functions | `updateTripStatus` | Only legal transitions ([[Trips_State_Machine]]) |
+| `arrived`, `in_progress`, rider/driver cancel | functions | `updateTripStatus` | Only legal transitions ([Trips_State_Machine](Trips/Trips_State_Machine.md)) |
 | `completed`, `fare.finalCents`, capture | functions | `completeTrip` | Moves money |
 | System cancel (`no_driver`, `payment_not_authorized`) | functions | `cancelStaleRequests` (scheduled, every minute); `stripeWebhook` on a declined card while `searching` | No user is present to do it |
 | `trips.etaSeconds`, `etaUpdatedAt` | functions | `updateTripStatus` (set on accept and on start; `0` on arrived; `null` on cancel), `completeTrip` (`null`), and `refreshTripEta` in between (only the assigned driver may call it; server-side minimum interval) | Routes API key is server-only. `getRoute` stays a read-only preview. |
@@ -159,7 +159,7 @@ The rule of thumb: **the client writes only what it alone knows** (its own role,
 | Trip writes | ~8 | create, payment authorized (`requires_capture`), accepted, arrived, in_progress, completed, payment `succeeded`, and the webhook's backup write of `succeeded` |
 | Status history writes | ~5 | one per transition |
 | ETA writes | ≤ 40 | `refreshTripEta`: client asks every 30 s *and* after 200 m; server minimum 20 s |
-| Driver location writes | **~240** (vs 1,200 unthrottled) | (every 5 s *and* at least 20 m moved) *or* a 30 s heartbeat, see [[Driver_Locations_Model]]. An idle online driver adds about 2 writes a minute. |
+| Driver location writes | **~240** (vs 1,200 unthrottled) | (every 5 s *and* at least 20 m moved) *or* a 30 s heartbeat, see [Driver_Locations_Model](Driver_Locations/Driver_Locations_Model.md). An idle online driver adds about 2 writes a minute. |
 | Rider listener reads | ~240 + ~48 | one read per location write, one per trip update |
 | Driver listener reads | ~48 | trip doc updates |
 | Stripe events | ~2 to 3 | per event: 1 read (existence check) + 1 write (event doc); its trip update is counted under trip writes |
@@ -177,13 +177,13 @@ None. Everything is either in **Decided** below or deferred to **Known Gaps Befo
 | Decision | Outcome | Date |
 |----------|---------|------|
 | Trip statuses | `searching`, `accepted`, `arrived`, `in_progress`, `completed`, `cancelled`; no `expired` (timeouts are system cancels) | 2026-12-08 |
-| Who writes `etaSeconds` (decision #7, numbering from [[Tech_Stack/README\|Tech Stack]]) | A dedicated `refreshTripEta` callable. Only the assigned driver can call it, with a server-side minimum interval. `getRoute` stays a read-only preview. | 2026-12-08 |
+| Who writes `etaSeconds` (decision #7, numbering from [Tech Stack](../Tech_Stack/README.md)) | A dedicated `refreshTripEta` callable. Only the assigned driver can call it, with a server-side minimum interval. `getRoute` stays a read-only preview. | 2026-12-08 |
 | Final fare | Upfront pricing: `finalCents = estimateCents`, so the capture never exceeds the hold | 2026-12-08 |
 | Who may read `driverLocations` | Only the rider on that driver's active trip. Rules keep `list: false`. Location is personal data (Play Store **Data safety** form), and a friend tests as a real second user. | 2026-12-08 |
-| Geohash / nearby cars | *(later phase)*, out of scope for the demo. `geohash` is removed from the allowed keys in [[Driver_Locations_Security_Rules]]; the field, query and index are marked later phase. | 2026-12-08 |
+| Geohash / nearby cars | *(later phase)*, out of scope for the demo. `geohash` is removed from the allowed keys in [Driver_Locations_Security_Rules](Driver_Locations/Driver_Locations_Security_Rules.md); the field, query and index are marked later phase. | 2026-12-08 |
 | Driver declines | Hide the request card locally. No field, no endpoint. | 2026-12-08 |
-| Request timeout | 2 minutes from creation (`requestExpiresAt = createdAt + 2 min`), not reset when the card is authorized. Known limitation in [[Trips_Model]]. | 2026-12-08 |
-| Fare formula | `max(600, 250 + 120 per km + 30 per minute)`, integer USD cents ([[05-Code]]) | 2026-12-08 |
+| Request timeout | 2 minutes from creation (`requestExpiresAt = createdAt + 2 min`), not reset when the card is authorized. Known limitation in [Trips_Model](Trips/Trips_Model.md). | 2026-12-08 |
+| Fare formula | `max(600, 250 + 120 per km + 30 per minute)`, integer USD cents ([05-Code](../Architecture/05-Code.md)) | 2026-12-08 |
 | Shared pure logic | `src/lib/` in the app (state machine, throttle, fare), copied to `functions/src/shared/` by a prebuild script; no npm workspace | 2026-12-08 |
 | Stale online drivers | A driver whose `driverLocations.updatedAt` is more than 60 s old is treated as offline: a read-side rule only, used by the rider's screen and by the accept check in `updateTripStatus`. No scheduled cleanup. | 2026-12-08 |
 | `payment.status` writer | The function writes the new status only after its Stripe call succeeds; `stripeWebhook` writes the same value as a backup and never moves it backwards (`requires_payment_method` < `requires_capture` < `succeeded` / `canceled` / `failed`, last three terminal). A failed Stripe cancel leaves the status, is logged and is fixed by hand. | 2026-12-08 |
@@ -199,20 +199,20 @@ Deferred by the user on 2026-12-08 to the pre-release phase. They are **not buil
 
 | Gap | What's open | Where it's noted |
 |-----|-------------|------------------|
-| Open-request privacy | Drivers see the exact pickup, dropoff and rider name of a paid `searching` trip. A fix: a reduced `openRequests` collection with an approximate pickup until accept. | [[Trips_Security_Rules]] |
-| Account deletion | An in-app deletion path (a function), what it removes (user, trips, history, location), and whether anonymous-only accounts count | [[Users_Security_Rules]] |
-| Data retention | How long trips, `statusHistory` and pickup/dropoff locations are kept. Only `stripeEvents` has a TTL (30 days). | [[Trips_Model]], [[Status_History_Model]] |
-| Location breadcrumbs | Only the latest driver position is stored. Whether to keep a trail (e.g. for disputes), and for how long. | [[Driver_Locations_Model]] |
+| Open-request privacy | Drivers see the exact pickup, dropoff and rider name of a paid `searching` trip. A fix: a reduced `openRequests` collection with an approximate pickup until accept. | [Trips_Security_Rules](Trips/Trips_Security_Rules.md) |
+| Account deletion | An in-app deletion path (a function), what it removes (user, trips, history, location), and whether anonymous-only accounts count | [Users_Security_Rules](Users/Users_Security_Rules.md) |
+| Data retention | How long trips, `statusHistory` and pickup/dropoff locations are kept. Only `stripeEvents` has a TTL (30 days). | [Trips_Model](Trips/Trips_Model.md), [Status_History_Model](Trips/Status_History/Status_History_Model.md) |
+| Location breadcrumbs | Only the latest driver position is stored. Whether to keep a trail (e.g. for disputes), and for how long. | [Driver_Locations_Model](Driver_Locations/Driver_Locations_Model.md) |
 
 ---
 
 ## Folder Map
 
-- `Users/`: [[Users_Model]] · [[Users_Security_Rules]] · [[Users_Queries_And_Indexes]]
-- `Trips/`: [[Trips_Model]] · [[Trips_Security_Rules]] · [[Trips_Queries_And_Indexes]] · [[Trips_State_Machine]]
-  - `Trips/Status_History/`: [[Status_History_Model]] · [[Status_History_Security_Rules]] · [[Status_History_Queries_And_Indexes]]
-- `Driver_Locations/`: [[Driver_Locations_Model]] · [[Driver_Locations_Security_Rules]] · [[Driver_Locations_Queries_And_Indexes]]
-- `Stripe_Events/`: [[Stripe_Events_Model]] · [[Stripe_Events_Security_Rules]] · [[Stripe_Events_Queries_And_Indexes]]
+- `Users/`: [Users_Model](Users/Users_Model.md) · [Users_Security_Rules](Users/Users_Security_Rules.md) · [Users_Queries_And_Indexes](Users/Users_Queries_And_Indexes.md)
+- `Trips/`: [Trips_Model](Trips/Trips_Model.md) · [Trips_Security_Rules](Trips/Trips_Security_Rules.md) · [Trips_Queries_And_Indexes](Trips/Trips_Queries_And_Indexes.md) · [Trips_State_Machine](Trips/Trips_State_Machine.md)
+  - `Trips/Status_History/`: [Status_History_Model](Trips/Status_History/Status_History_Model.md) · [Status_History_Security_Rules](Trips/Status_History/Status_History_Security_Rules.md) · [Status_History_Queries_And_Indexes](Trips/Status_History/Status_History_Queries_And_Indexes.md)
+- `Driver_Locations/`: [Driver_Locations_Model](Driver_Locations/Driver_Locations_Model.md) · [Driver_Locations_Security_Rules](Driver_Locations/Driver_Locations_Security_Rules.md) · [Driver_Locations_Queries_And_Indexes](Driver_Locations/Driver_Locations_Queries_And_Indexes.md)
+- `Stripe_Events/`: [Stripe_Events_Model](Stripe_Events/Stripe_Events_Model.md) · [Stripe_Events_Security_Rules](Stripe_Events/Stripe_Events_Security_Rules.md) · [Stripe_Events_Queries_And_Indexes](Stripe_Events/Stripe_Events_Queries_And_Indexes.md)
 
 ---
 
@@ -227,8 +227,8 @@ Deferred by the user on 2026-12-08 to the pre-release phase. They are **not buil
 
 ## Related Notes
 
-- [[Database]]
-- [[Backend]]
-- [[Testing]]
-- [[Trips_State_Machine]]
-- [[Tech_Stack/README|Tech Stack]]
+- [Database](../Tech_Stack/Database.md)
+- [Backend](../Tech_Stack/Backend.md)
+- [Testing](../Tech_Stack/Testing.md)
+- [Trips_State_Machine](Trips/Trips_State_Machine.md)
+- [Tech Stack](../Tech_Stack/README.md)

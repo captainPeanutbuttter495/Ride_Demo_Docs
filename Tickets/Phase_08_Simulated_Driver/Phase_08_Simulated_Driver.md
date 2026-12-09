@@ -9,7 +9,7 @@ tags: [tickets, phase-8, simulate-driver, later-phase]
 
 **Goal: a full ride runs on one phone, with the server playing the driver.** Useful when a second phone or a second person is not available, and a safe fallback for the interview.
 
-*(planned)* · Tier: **Plus** · Needs: [[Phase_04_Trip_Lifecycle]] (better after [[Phase_06_Payments]]) · Next: [[Phase_09_Dev_Build_And_Background_Location]]
+*(planned)* · Tier: **Plus** · Needs: [Phase_04_Trip_Lifecycle](../Phase_04_Trip_Lifecycle/Phase_04_Trip_Lifecycle.md) (better after [Phase_06_Payments](../Phase_06_Payments/Phase_06_Payments.md)) · Next: [Phase_09_Dev_Build_And_Background_Location](../Phase_09_Dev_Build_And_Background_Location/Phase_09_Dev_Build_And_Background_Location.md)
 
 ---
 
@@ -24,7 +24,7 @@ tags: [tickets, phase-8, simulate-driver, later-phase]
 ## Checklist
 
 ### Decide first
-- [ ] Settle open questions a to e in [[Simulate_Driver]] (resume behaviour, secrets and errors, `displayName`, start position, whether real drivers see simulated trips) and record the answers there.
+- [ ] Settle open questions a to e in [Simulate_Driver](../../API_Endpoints/Callable/Simulate_Driver.md) (resume behaviour, secrets and errors, `displayName`, start position, whether real drivers see simulated trips) and record the answers there.
 
 ### Server
 - [ ] `simulateDriver` callable: rider only, own trip only, `isSimulated: true`, long timeout.
@@ -52,9 +52,9 @@ tags: [tickets, phase-8, simulate-driver, later-phase]
 
 ## Docs To Follow
 
-- [[Simulate_Driver]]
-- [[Update_Trip_Status]] · [[Complete_Trip]]
-- [[Driver_Locations_Model]] · [[Trips_Model]]
+- [Simulate_Driver](../../API_Endpoints/Callable/Simulate_Driver.md)
+- [Update_Trip_Status](../../API_Endpoints/Callable/Update_Trip_Status.md) · [Complete_Trip](../../API_Endpoints/Callable/Complete_Trip.md)
+- [Driver_Locations_Model](../../Database/Driver_Locations/Driver_Locations_Model.md) · [Trips_Model](../../Database/Trips/Trips_Model.md)
 
 ---
 
@@ -67,6 +67,6 @@ tags: [tickets, phase-8, simulate-driver, later-phase]
 
 ## Related Notes
 
-- [[Tickets/README|Tickets]]
-- [[Phase_07_Hardening]]
-- [[Phase_09_Dev_Build_And_Background_Location]]
+- [Tickets](../README.md)
+- [Phase_07_Hardening](../Phase_07_Hardening/Phase_07_Hardening.md)
+- [Phase_09_Dev_Build_And_Background_Location](../Phase_09_Dev_Build_And_Background_Location/Phase_09_Dev_Build_And_Background_Location.md)

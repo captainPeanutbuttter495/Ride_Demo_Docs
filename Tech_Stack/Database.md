@@ -7,7 +7,7 @@ tags: [tech-stack, database, firestore]
 
 # Database
 
-**Cloud Firestore**, a NoSQL document database with realtime listeners. The full data model (fields, indexes, security rules, state machine) lives in [[Database_Overview|Data Model]]; this note covers **why Firestore** and how it behaves.
+**Cloud Firestore**, a NoSQL document database with realtime listeners. The full data model (fields, indexes, security rules, state machine) lives in [Data Model](../Database/Database_Overview.md); this note covers **why Firestore** and how it behaves.
 
 ---
 
@@ -44,7 +44,7 @@ tags: [tech-stack, database, firestore]
 
 **Stale drivers (decided 2026-12-08):** a driver whose `driverLocations.updatedAt` is older than **60 s** counts as offline. This is a read-side rule: readers ignore stale documents, and no cleanup function deletes them. That saves a scheduled function and its writes; the cost is stale documents left in the collection, which is fine at demo scale.
 
-Details: [[Database_Overview|Data Model]] and [[Trips_State_Machine]].
+Details: [Data Model](../Database/Database_Overview.md) and [Trips_State_Machine](../Database/Trips/Trips_State_Machine.md).
 
 ---
 
@@ -57,7 +57,7 @@ Firestore bills **per document read, write and delete**, plus storage.
 - An online driver waiting for requests (parked) costs about **120 writes per hour** from heartbeats alone. That is the price of knowing who is really online.
 - The same logic applies to ETA: every recalculation is a paid Routes API call. Recalculate on a timer *and* only when the driver has moved meaningfully.
 
-The throttle is a pure function in `lib/` and is unit tested (see [[Testing]]).
+The throttle is a pure function in `lib/` and is unit tested (see [Testing](Testing.md)).
 
 ---
 
@@ -77,7 +77,7 @@ Firestore has no native "drivers within 3 km" query. The usual fix is **geohashe
 
 ## Related Notes
 
-- [[Tech_Stack/README|Tech Stack]]
-- [[Backend]]
-- [[Testing]]
-- [[Database_Overview|Data Model]]
+- [Tech Stack](README.md)
+- [Backend](Backend.md)
+- [Testing](Testing.md)
+- [Data Model](../Database/Database_Overview.md)

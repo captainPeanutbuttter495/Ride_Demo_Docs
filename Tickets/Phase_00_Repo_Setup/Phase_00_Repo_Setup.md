@@ -9,7 +9,7 @@ tags: [tickets, phase-0, setup, tooling]
 
 **Goal: a new `Expo_GPS` repo where the app, running in Expo Go, shows a reply from a Cloud Function on the local emulator.** Every later phase builds on this wiring, so it is proven end to end here.
 
-*(planned)* · Tier: **Core** · Needs: nothing · Next: [[Phase_01_Auth_And_Roles]]
+*(planned)* · Tier: **Core** · Needs: nothing · Next: [Phase_01_Auth_And_Roles](../Phase_01_Auth_And_Roles/Phase_01_Auth_And_Roles.md)
 
 ---
 
@@ -65,10 +65,10 @@ tags: [tickets, phase-0, setup, tooling]
 
 ## Docs To Follow
 
-- [[Tooling]] · [[Config_And_Secrets]] · [[Testing]]
-- [[Frontend]] · [[Backend]]
-- [[API_Conventions]] (region, callable type)
-- [[05-Code]] (the `src/lib` copy)
+- [Tooling](../../Tech_Stack/Tooling.md) · [Config_And_Secrets](../../Tech_Stack/Config_And_Secrets.md) · [Testing](../../Tech_Stack/Testing.md)
+- [Frontend](../../Tech_Stack/Frontend.md) · [Backend](../../Tech_Stack/Backend.md)
+- [API_Conventions](../../API_Endpoints/API_Conventions.md) (region, callable type)
+- [05-Code](../../Architecture/05-Code.md) (the `src/lib` copy)
 
 ---
 
@@ -82,5 +82,5 @@ tags: [tickets, phase-0, setup, tooling]
 
 ## Related Notes
 
-- [[Tickets/README|Tickets]]
-- [[Phase_01_Auth_And_Roles]]
+- [Tickets](../README.md)
+- [Phase_01_Auth_And_Roles](../Phase_01_Auth_And_Roles/Phase_01_Auth_And_Roles.md)

@@ -2,7 +2,7 @@
 
 > **Target architecture: not built yet (2026-12-08).**
 
-The code-level pieces worth knowing line by line: how the collections relate, and the three pure-logic modules that both the app and the functions rely on. The field-level schema is in [[Database_Overview|Data Model]], and the trip state machine is drawn once in [[Trips_State_Machine]]. Neither is repeated here.
+The code-level pieces worth knowing line by line: how the collections relate, and the three pure-logic modules that both the app and the functions rely on. The field-level schema is in [Data Model](../Database/Database_Overview.md), and the trip state machine is drawn once in [Trips_State_Machine](../Database/Trips/Trips_State_Machine.md). Neither is repeated here.
 
 ## Entity Summary
 
@@ -20,11 +20,11 @@ erDiagram
 ### Legend
 
 - `||--o{` one to zero-or-many · `|o--o{` zero-or-one to zero-or-many · `||--o|` one to zero-or-one · `||--|{` one to one-or-many
-- Entity level only. Fields, writers and readers: [[Database_Overview|Data Model]]
+- Entity level only. Fields, writers and readers: [Data Model](../Database/Database_Overview.md)
 
 ## Pure Logic Modules
 
-These live in `src/lib/` in the app; the functions use a generated copy in `functions/src/shared/` (see below). They have no React, Expo or Firebase imports, so plain Jest tests them ([[Testing]]).
+These live in `src/lib/` in the app; the functions use a generated copy in `functions/src/shared/` (see below). They have no React, Expo or Firebase imports, so plain Jest tests them ([Testing](../Tech_Stack/Testing.md)).
 
 ```mermaid
 %%{init: {'theme': 'base', 'flowchart': {'useMaxWidth': true}, 'themeVariables': {'primaryColor': '#438DD5', 'primaryTextColor': '#fff', 'lineColor': '#666', 'fontSize': '14px'}}}%%
@@ -65,11 +65,11 @@ classDiagram
 
 - Each box is a module (`classDiagram` is used for its shape, not for classes)
 - `..>` = "imports"
-- `<<function>>` = a Cloud Function from [[04-Component-Functions]]
+- `<<function>>` = a Cloud Function from [04-Component-Functions](04-Component-Functions.md)
 
 ### `tripStateMachine`
 
-- The statuses and every allowed transition (including who may trigger it) are defined in [[Trips_State_Machine]].
+- The statuses and every allowed transition (including who may trigger it) are defined in [Trips_State_Machine](../Database/Trips/Trips_State_Machine.md).
 - `canTransition(from, to)` is the server's state gate in `updateTripStatus` and `completeTrip`. *Who* may trigger a transition (role, being the trip's rider or driver) is checked separately in each function, before the state check. `nextActions` is how the app decides which buttons to show, so the UI and the server can never disagree.
 
 ### `throttle`
@@ -107,8 +107,8 @@ Why a copy step rather than a workspace: a workspace changes how Metro (the app 
 
 ## Related Notes
 
-- [[03-Component-App]] · [[04-Component-Functions]] (zoom out)
-- [[Database_Overview|Data Model]]
-- [[Trips_State_Machine]]
-- [[Testing]]
-- [[Get_Route]] (uses `computeFare`)
+- [03-Component-App](03-Component-App.md) · [04-Component-Functions](04-Component-Functions.md) (zoom out)
+- [Data Model](../Database/Database_Overview.md)
+- [Trips_State_Machine](../Database/Trips/Trips_State_Machine.md)
+- [Testing](../Tech_Stack/Testing.md)
+- [Get_Route](../API_Endpoints/Callable/Get_Route.md) (uses `computeFare`)

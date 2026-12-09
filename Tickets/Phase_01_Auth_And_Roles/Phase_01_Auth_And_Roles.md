@@ -9,7 +9,7 @@ tags: [tickets, phase-1, auth, users]
 
 **Goal: open the app, get signed in without a form, pick rider or driver, and land on that role's home screen.** This is the first real collection and the first security rules.
 
-*(planned)* · Tier: **Core** · Needs: [[Phase_00_Repo_Setup]] · Next: [[Phase_02_Map_And_Location]]
+*(planned)* · Tier: **Core** · Needs: [Phase_00_Repo_Setup](../Phase_00_Repo_Setup/Phase_00_Repo_Setup.md) · Next: [Phase_02_Map_And_Location](../Phase_02_Map_And_Location/Phase_02_Map_And_Location.md)
 
 ---
 
@@ -54,9 +54,9 @@ tags: [tickets, phase-1, auth, users]
 
 ## Docs To Follow
 
-- [[Users_Model]] · [[Users_Security_Rules]] · [[Users_Queries_And_Indexes]]
-- [[Client_Direct_Firestore]]
-- [[03-Component-App]]
+- [Users_Model](../../Database/Users/Users_Model.md) · [Users_Security_Rules](../../Database/Users/Users_Security_Rules.md) · [Users_Queries_And_Indexes](../../Database/Users/Users_Queries_And_Indexes.md)
+- [Client_Direct_Firestore](../../API_Endpoints/Client_Direct_Firestore.md)
+- [03-Component-App](../../Architecture/03-Component-App.md)
 
 ---
 
@@ -70,6 +70,6 @@ tags: [tickets, phase-1, auth, users]
 
 ## Related Notes
 
-- [[Tickets/README|Tickets]]
-- [[Phase_00_Repo_Setup]]
-- [[Phase_02_Map_And_Location]]
+- [Tickets](../README.md)
+- [Phase_00_Repo_Setup](../Phase_00_Repo_Setup/Phase_00_Repo_Setup.md)
+- [Phase_02_Map_And_Location](../Phase_02_Map_And_Location/Phase_02_Map_And_Location.md)

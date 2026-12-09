@@ -9,7 +9,7 @@ tags: [tickets, phase-4, trips, state-machine, demo]
 
 **Goal: two phones take one ride from request to completion.** The rider requests, the driver accepts, arrives, starts and completes, and both screens follow the trip through Firestore listeners. This is the heart of the app and the largest phase.
 
-*(planned)* · Tier: **Core** · Needs: [[Phase_03_Route_Preview]] · Next: [[Phase_05_Live_Tracking_And_ETA]]
+*(planned)* · Tier: **Core** · Needs: [Phase_03_Route_Preview](../Phase_03_Route_Preview/Phase_03_Route_Preview.md) · Next: [Phase_05_Live_Tracking_And_ETA](../Phase_05_Live_Tracking_And_ETA/Phase_05_Live_Tracking_And_ETA.md)
 
 ---
 
@@ -17,7 +17,7 @@ tags: [tickets, phase-4, trips, state-machine, demo]
 
 **In:** `requestRide`, `updateTripStatus`, `completeTrip`, `tripRepo`, the `trips`, `statusHistory` and `driverLocations` rules, driver online and location writes, all trip screens, cancel.
 
-**Out:** real payments. This phase runs with the payments stub described in [[Tickets/README|Tickets]]. The rider's view of the moving car and ETA refresh are Phase 5.
+**Out:** real payments. This phase runs with the payments stub described in [Tickets](../README.md). The rider's view of the moving car and ETA refresh are Phase 5.
 
 ---
 
@@ -71,12 +71,12 @@ tags: [tickets, phase-4, trips, state-machine, demo]
 
 ## Docs To Follow
 
-- [[Request_Ride]] · [[Update_Trip_Status]] · [[Complete_Trip]]
-- [[Trips_State_Machine]] · [[Trips_Model]] · [[Trips_Security_Rules]] · [[Trips_Queries_And_Indexes]]
-- [[Status_History_Model]] · [[Status_History_Security_Rules]]
-- [[Driver_Locations_Model]] · [[Driver_Locations_Security_Rules]]
-- [[Client_Direct_Firestore]] · [[06-Dynamic-Diagrams]] (flows 2, 4, 5)
-- [[04-Component-Functions]]
+- [Request_Ride](../../API_Endpoints/Callable/Request_Ride.md) · [Update_Trip_Status](../../API_Endpoints/Callable/Update_Trip_Status.md) · [Complete_Trip](../../API_Endpoints/Callable/Complete_Trip.md)
+- [Trips_State_Machine](../../Database/Trips/Trips_State_Machine.md) · [Trips_Model](../../Database/Trips/Trips_Model.md) · [Trips_Security_Rules](../../Database/Trips/Trips_Security_Rules.md) · [Trips_Queries_And_Indexes](../../Database/Trips/Trips_Queries_And_Indexes.md)
+- [Status_History_Model](../../Database/Trips/Status_History/Status_History_Model.md) · [Status_History_Security_Rules](../../Database/Trips/Status_History/Status_History_Security_Rules.md)
+- [Driver_Locations_Model](../../Database/Driver_Locations/Driver_Locations_Model.md) · [Driver_Locations_Security_Rules](../../Database/Driver_Locations/Driver_Locations_Security_Rules.md)
+- [Client_Direct_Firestore](../../API_Endpoints/Client_Direct_Firestore.md) · [06-Dynamic-Diagrams](../../Architecture/06-Dynamic-Diagrams.md) (flows 2, 4, 5)
+- [04-Component-Functions](../../Architecture/04-Component-Functions.md)
 
 ---
 
@@ -92,7 +92,7 @@ tags: [tickets, phase-4, trips, state-machine, demo]
 
 ## Related Notes
 
-- [[Tickets/README|Tickets]]
-- [[Phase_03_Route_Preview]]
-- [[Phase_05_Live_Tracking_And_ETA]]
-- [[Phase_06_Payments]]
+- [Tickets](../README.md)
+- [Phase_03_Route_Preview](../Phase_03_Route_Preview/Phase_03_Route_Preview.md)
+- [Phase_05_Live_Tracking_And_ETA](../Phase_05_Live_Tracking_And_ETA/Phase_05_Live_Tracking_And_ETA.md)
+- [Phase_06_Payments](../Phase_06_Payments/Phase_06_Payments.md)

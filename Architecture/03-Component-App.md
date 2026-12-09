@@ -2,7 +2,7 @@
 
 > **Target architecture: not built yet (2026-12-08).**
 
-Inside the Expo app. The rule that keeps it explainable: **screens compose, features own UI, services own I/O, `lib/` owns logic.** Layout and library choices are in [[Frontend]].
+Inside the Expo app. The rule that keeps it explainable: **screens compose, features own UI, services own I/O, `lib/` owns logic.** Layout and library choices are in [Frontend](../Tech_Stack/Frontend.md).
 
 ## Diagram
 
@@ -115,7 +115,7 @@ flowchart TD
 
 - **Dark blue** = users
 - **Blue** = app components I build
-- **Gray** = other containers or external systems (see [[02-Container]])
+- **Gray** = other containers or external systems (see [02-Container](02-Container.md))
 - **Gray, dashed** = later phase (background location needs a dev/EAS build; the demo is foreground only)
 - **Nested boxes** = folders in `Expo_GPS`
 
@@ -136,7 +136,7 @@ flowchart TD
 | Hooks | `src/hooks` | Wrap listeners and device APIs: `useTrip`, `useDriverLocation`, `useCurrentLocation`, `useSession` | `firebase.ts`, `expo-location` |
 | `firebase.ts` | `src/services` | Initialise Auth (with AsyncStorage persistence) and Firestore once | Firebase JS SDK |
 | `api.ts` | `src/services` | One typed wrapper per callable | `httpsCallable`, `apiErrors.ts` |
-| `apiErrors.ts` | `src/services` | Maps the [[Error_Envelope]] codes to messages the screens show | — |
+| `apiErrors.ts` | `src/services` | Maps the [Error_Envelope](../API_Endpoints/Error_Envelope.md) codes to messages the screens show | — |
 | `locationStream.ts` | `src/services` | `watchPositionAsync`, throttled position writes plus a 30 s heartbeat while online, triggers `refreshTripEta` on its own throttle | `lib/throttle` |
 | `lib/` | `src/lib` | Pure logic: state machine, throttle, fare. Unit tested with Jest | nothing |
 | `config/` | `src/config` | Typed access to `EXPO_PUBLIC_*` values (Firebase config, Stripe publishable key, `EXPO_PUBLIC_FUNCTIONS_REGION`) | — |
@@ -145,8 +145,8 @@ Every screen handles **loading, error and permission-denied** states.
 
 ## Related Notes
 
-- [[02-Container]] (zoom out)
-- [[05-Code]] (zoom in on `lib/`)
-- [[Frontend]]
-- [[Client_Direct_Firestore]]
-- [[Testing]]
+- [02-Container](02-Container.md) (zoom out)
+- [05-Code](05-Code.md) (zoom in on `lib/`)
+- [Frontend](../Tech_Stack/Frontend.md)
+- [Client_Direct_Firestore](../API_Endpoints/Client_Direct_Firestore.md)
+- [Testing](../Tech_Stack/Testing.md)

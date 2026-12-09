@@ -7,7 +7,7 @@ tags: [tech-stack, frontend]
 
 # Frontend
 
-The mobile app: Expo SDK 58, Expo Router, TypeScript, `react-native-maps` and `expo-location`. It runs in **Expo Go** on my Android phone until a feature needs native code. Background location is the first such feature (see [[Build_And_Release]]).
+The mobile app: Expo SDK 58, Expo Router, TypeScript, `react-native-maps` and `expo-location`. It runs in **Expo Go** on my Android phone until a feature needs native code. Background location is the first such feature (see [Build_And_Release](Build_And_Release.md)).
 
 ---
 
@@ -49,7 +49,7 @@ The rule that makes this work: **screens compose, features own UI, services own 
 
 ## State
 
-There is no state library (decision #2, decided 2026-12-08; see [[Tech_Stack/README|Tech Stack]]). State comes from three places:
+There is no state library (decision #2, decided 2026-12-08; see [Tech Stack](README.md)). State comes from three places:
 
 | Kind | Where it lives | Example |
 |------|----------------|---------|
@@ -86,7 +86,7 @@ There is no state library (decision #2, decided 2026-12-08; see [[Tech_Stack/REA
 
 ## Related Notes
 
-- [[Tech_Stack/README|Tech Stack]]
-- [[External_Services]]
-- [[Build_And_Release]]
-- [[Testing]]
+- [Tech Stack](README.md)
+- [External_Services](External_Services.md)
+- [Build_And_Release](Build_And_Release.md)
+- [Testing](Testing.md)

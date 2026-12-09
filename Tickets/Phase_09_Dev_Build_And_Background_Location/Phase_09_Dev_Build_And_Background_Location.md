@@ -9,7 +9,7 @@ tags: [tickets, phase-9, eas, android, background-location]
 
 **Goal: the app runs as its own Android build, and the driver keeps streaming location with the screen off.** This is the move from Expo Go to a real installable app.
 
-*(planned)* · Tier: **Plus** · Needs: [[Phase_05_Live_Tracking_And_ETA]] · Next: [[Phase_10_Deploy_And_Release]]
+*(planned)* · Tier: **Plus** · Needs: [Phase_05_Live_Tracking_And_ETA](../Phase_05_Live_Tracking_And_ETA/Phase_05_Live_Tracking_And_ETA.md) · Next: [Phase_10_Deploy_And_Release](../Phase_10_Deploy_And_Release/Phase_10_Deploy_And_Release.md)
 
 ---
 
@@ -51,9 +51,9 @@ tags: [tickets, phase-9, eas, android, background-location]
 
 ## Docs To Follow
 
-- [[Build_And_Release]] · [[Config_And_Secrets]]
-- [[Frontend]] · [[External_Services]]
-- [[03-Component-App]] (background location task)
+- [Build_And_Release](../../Tech_Stack/Build_And_Release.md) · [Config_And_Secrets](../../Tech_Stack/Config_And_Secrets.md)
+- [Frontend](../../Tech_Stack/Frontend.md) · [External_Services](../../Tech_Stack/External_Services.md)
+- [03-Component-App](../../Architecture/03-Component-App.md) (background location task)
 
 ---
 
@@ -67,6 +67,6 @@ tags: [tickets, phase-9, eas, android, background-location]
 
 ## Related Notes
 
-- [[Tickets/README|Tickets]]
-- [[Phase_08_Simulated_Driver]]
-- [[Phase_10_Deploy_And_Release]]
+- [Tickets](../README.md)
+- [Phase_08_Simulated_Driver](../Phase_08_Simulated_Driver/Phase_08_Simulated_Driver.md)
+- [Phase_10_Deploy_And_Release](../Phase_10_Deploy_And_Release/Phase_10_Deploy_And_Release.md)

@@ -58,7 +58,7 @@ This override is optional: add it only if the debugging query is actually used.
 
 ## Related Notes
 
-- [[Status_History_Model]]
-- [[Status_History_Security_Rules]]
-- [[Trips_Queries_And_Indexes]]
-- [[Database_Overview|Data Model]]
+- [Status_History_Model](Status_History_Model.md)
+- [Status_History_Security_Rules](Status_History_Security_Rules.md)
+- [Trips_Queries_And_Indexes](../Trips_Queries_And_Indexes.md)
+- [Data Model](../../Database_Overview.md)

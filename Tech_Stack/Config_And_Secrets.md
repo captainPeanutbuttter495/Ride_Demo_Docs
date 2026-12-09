@@ -44,7 +44,7 @@ The one rule: **anything that ships in the app is public.** An APK can be unzipp
 
 ## Related Notes
 
-- [[Tech_Stack/README|Tech Stack]]
-- [[Backend]]
-- [[External_Services]]
-- [[Build_And_Release]]
+- [Tech Stack](README.md)
+- [Backend](Backend.md)
+- [External_Services](External_Services.md)
+- [Build_And_Release](Build_And_Release.md)

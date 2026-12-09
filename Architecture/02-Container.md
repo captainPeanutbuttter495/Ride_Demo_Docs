@@ -78,9 +78,9 @@ flowchart TD
 |-----------|-----------|---------|---------|--------|
 | **Mobile app** | Expo SDK 58, Expo Router, TS, `react-native-maps`, `expo-location`, Firebase JS SDK + AsyncStorage (#1), Stripe RN SDK (PaymentSheet, #6), plain React + context (#2) | Both roles: map, request, trip screens, location streaming | Expo Go (foreground), dev/EAS build later | Planned |
 | **Cloud Functions** | 2nd gen, TypeScript, `firebase-admin`, `stripe`, zod (#9) | Secrets, trip transitions, payments, webhook, scheduled cleanup | Google Cloud, `us-central1` | Planned |
-| **Security rules** | `firestore.rules`, tested with the emulator | Allow only the client writes in [[Client_Direct_Firestore]]; deny all client writes to `trips` | Firestore | Planned |
+| **Security rules** | `firestore.rules`, tested with the emulator | Allow only the client writes in [Client_Direct_Firestore](../API_Endpoints/Client_Direct_Firestore.md); deny all client writes to `trips` | Firestore | Planned |
 | **Firebase Auth** | Anonymous provider | Gives each phone a stable uid without sign-up | Firebase | Planned |
-| **Cloud Firestore** | Native mode, `us-central1` | All app data; realtime listeners | Firebase | Planned. Model: [[Database_Overview\|Data Model]] |
+| **Cloud Firestore** | Native mode, `us-central1` | All app data; realtime listeners | Firebase | Planned. Model: [Data Model](../Database/Database_Overview.md) |
 | **Secret Manager** | `defineSecret` | Routes key, Stripe secret key, webhook signing secret | Google Cloud | Planned |
 | **Cloud Scheduler** | Created by `onSchedule` | Triggers `cancelStaleRequests` every minute | Google Cloud | Planned |
 | **Emulator Suite** | `firebase-tools` | Local Auth, Firestore, Functions; rules tests | My laptop | Planned |
@@ -90,7 +90,7 @@ flowchart TD
 | Flow | Direction | Data | Format |
 |------|-----------|------|--------|
 | App → Auth | Request | Anonymous sign-in, persisted uid | Firebase SDK |
-| App → Functions | Command | `getRoute`, `requestRide`, `updateTripStatus`, `completeTrip`, `refreshTripEta` | Callable (HTTPS + ID token), errors per [[Error_Envelope]] |
+| App → Functions | Command | `getRoute`, `requestRide`, `updateTripStatus`, `completeTrip`, `refreshTripEta` | Callable (HTTPS + ID token), errors per [Error_Envelope](../API_Endpoints/Error_Envelope.md) |
 | App → Firestore | Write (rules) | Own `users` doc, own `driverLocations` position ((5 s **and** 20 m) **or** a 30 s heartbeat while online) | Firebase SDK |
 | Firestore → App | Push | Trip doc, driver location, user doc | `onSnapshot` |
 | Functions → Firestore | Write | Trips, status history, `activeTripId`, ETA, payment status, `stripeEvents` | Admin SDK, transactions |
@@ -112,9 +112,9 @@ flowchart TD
 
 ## Related Notes
 
-- [[01-SystemContext]] (zoom out)
-- [[03-Component-App]] · [[04-Component-Functions]] (zoom in)
-- [[00-C4-Overview]]
-- [[Client_Direct_Firestore]]
-- [[Database_Overview|Data Model]]
-- [[Config_And_Secrets]]
+- [01-SystemContext](01-SystemContext.md) (zoom out)
+- [03-Component-App](03-Component-App.md) · [04-Component-Functions](04-Component-Functions.md) (zoom in)
+- [00-C4-Overview](00-C4-Overview.md)
+- [Client_Direct_Firestore](../API_Endpoints/Client_Direct_Firestore.md)
+- [Data Model](../Database/Database_Overview.md)
+- [Config_And_Secrets](../Tech_Stack/Config_And_Secrets.md)

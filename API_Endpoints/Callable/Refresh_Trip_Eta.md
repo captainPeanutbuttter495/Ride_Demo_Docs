@@ -7,7 +7,7 @@ tags: [api, cloud-functions, callable, routes-api, eta]
 
 # refreshTripEta
 
-> **Decision #7, confirmed 2026-12-08:** `refreshTripEta` writes `trips.etaSeconds` ([[Backend]], [[Database_Overview|Data Model]]). `getRoute` stays a read-only preview.
+> **Decision #7, confirmed 2026-12-08:** `refreshTripEta` writes `trips.etaSeconds` ([Backend](../../Tech_Stack/Backend.md), [Data Model](../../Database/Database_Overview.md)). `getRoute` stays a read-only preview.
 
 The assigned driver's app calls it on its ETA throttle. The function recomputes the ETA from the driver's last known location with the Routes API and writes `etaSeconds` on the trip. The rider sees the update through the trip listener.
 
@@ -64,7 +64,7 @@ The app sends **no coordinates**. The origin is `driverLocations/{driverId}.loca
 | Client (driver app) | Call at most every **30 s and** after ≥ **200 m** moved since the last call. **Exception:** while `etaSeconds` is `null` on an `accepted` / `in_progress` trip (the Routes call failed on accept or start), call right away; the 20 s server minimum still applies (default set 2026-12-08). |
 | Server | Reject if `now - trips.etaUpdatedAt < 20 s` → `resource-exhausted / eta_throttled` with `retryAfterSeconds` |
 
-The server check uses the existing `etaUpdatedAt`, so no new field is needed. 20 s leaves slack under the 30 s client rule. At those rates a 20-minute ride costs at most ~40 Routes calls and ETA writes, matching the per-trip cost in [[Database_Overview|Data Model]].
+The server check uses the existing `etaUpdatedAt`, so no new field is needed. 20 s leaves slack under the 30 s client rule. At those rates a 20-minute ride costs at most ~40 Routes calls and ETA writes, matching the per-trip cost in [Data Model](../../Database/Database_Overview.md).
 
 ---
 
@@ -72,19 +72,19 @@ The server check uses the existing `etaUpdatedAt`, so no new field is needed. 20
 
 1. `requireAuth`, validate.
 2. Read the trip (`trip_not_found`). The caller must be `driverId` (`not_trip_participant`).
-3. `status` must be `accepted` or `in_progress`; anything else → `failed-precondition / eta_not_available` with `cause: 'trip_status'` and `status`. This is not a transition, so it doesn't use `illegal_transition`. `arrived` is rejected because the ETA there is 0, set by [[Update_Trip_Status]].
+3. `status` must be `accepted` or `in_progress`; anything else → `failed-precondition / eta_not_available` with `cause: 'trip_status'` and `status`. This is not a transition, so it doesn't use `illegal_transition`. `arrived` is rejected because the ETA there is 0, set by [Update_Trip_Status](Update_Trip_Status.md).
 4. Throttle check on `etaUpdatedAt`.
 5. Read `driverLocations/{driverId}.location`. If the doc or its location is missing → `eta_not_available` with `cause: 'driver_location_missing'`; if `updatedAt` is older than 60 s → `cause: 'driver_location_stale'`. Nothing is written in either case (default set 2026-12-08). Destination = `pickup` (accepted) or `dropoff` (in_progress).
 6. Routes API with field mask `routes.duration` only (cheapest). Failure → `routes_unavailable`, nothing written.
 7. Write `etaSeconds`, `etaUpdatedAt`, `updatedAt`. **No transaction needed**: one doc, last write wins. Re-check that the status hasn't changed with a precondition update (`lastUpdateTime`), so a late ETA can't land after `completed`.
 
-The ETA computation (steps 5–6) is the shared helper `computeEta(trip, driverLocation)`. [[Update_Trip_Status]] also calls it on accept and on start, so the first ETA appears right away.
+The ETA computation (steps 5–6) is the shared helper `computeEta(trip, driverLocation)`. [Update_Trip_Status](Update_Trip_Status.md) also calls it on accept and on start, so the first ETA appears right away.
 
 ---
 
 ## Outcomes
 
-`200 { etaSeconds, etaUpdatedAt }` · `unauthenticated/not_signed_in` · `invalid-argument/validation_error` · `not-found/trip_not_found` · `permission-denied/not_trip_participant` · `failed-precondition/eta_not_available` · `resource-exhausted/eta_throttled` · `unavailable/routes_unavailable`. See [[Error_Envelope]].
+`200 { etaSeconds, etaUpdatedAt }` · `unauthenticated/not_signed_in` · `invalid-argument/validation_error` · `not-found/trip_not_found` · `permission-denied/not_trip_participant` · `failed-precondition/eta_not_available` · `resource-exhausted/eta_throttled` · `unavailable/routes_unavailable`. See [Error_Envelope](../Error_Envelope.md).
 
 ---
 
@@ -153,10 +153,10 @@ sequenceDiagram
 
 ## Related Notes
 
-- [[API_Endpoints/README|API Endpoints]]
-- [[Get_Route]]
-- [[Update_Trip_Status]]
-- [[Driver_Locations_Model]]
-- [[Trips_Model]]
-- [[Backend]]
-- [[Error_Envelope]]
+- [API Endpoints](../README.md)
+- [Get_Route](Get_Route.md)
+- [Update_Trip_Status](Update_Trip_Status.md)
+- [Driver_Locations_Model](../../Database/Driver_Locations/Driver_Locations_Model.md)
+- [Trips_Model](../../Database/Trips/Trips_Model.md)
+- [Backend](../../Tech_Stack/Backend.md)
+- [Error_Envelope](../Error_Envelope.md)

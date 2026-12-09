@@ -56,7 +56,7 @@ The demo skips these. Each must be done before the real app goes to the Play Sto
 |-----|--------------------|
 | **In-app account deletion** | Play requires apps with accounts to offer account and data deletion in the app and via a web link |
 | **Data retention** | A defined retention period for trips, status history and location data, written in the privacy policy and enforced (e.g. a TTL or a scheduled cleanup) |
-| **Less data in open requests** | Today any driver can read a `searching` trip's addresses, rider name and fare. Before release, move open requests to a reduced `openRequests` collection with only an approximate pickup until a driver accepts (see [[Trips_Security_Rules]]) |
+| **Less data in open requests** | Today any driver can read a `searching` trip's addresses, rider name and fare. Before release, move open requests to a reduced `openRequests` collection with only an approximate pickup until a driver accepts (see [Trips_Security_Rules](../Database/Trips/Trips_Security_Rules.md)) |
 | **Location trail** | Decide whether a trip's driver location history is kept at all; if it is, disclose it and set a retention period |
 | **App Check** | Turn it on (see the row above) |
 
@@ -74,7 +74,7 @@ Policy details change. Check the Play Console help pages when the real app is su
 
 ## Related Notes
 
-- [[Tech_Stack/README|Tech Stack]]
-- [[Frontend]]
-- [[External_Services]]
-- [[Config_And_Secrets]]
+- [Tech Stack](README.md)
+- [Frontend](Frontend.md)
+- [External_Services](External_Services.md)
+- [Config_And_Secrets](Config_And_Secrets.md)

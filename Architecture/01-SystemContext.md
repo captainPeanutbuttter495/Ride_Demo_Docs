@@ -2,7 +2,7 @@
 
 > **Target architecture: not built yet (2026-12-08).**
 
-RideDemo as one box: who uses it, and which outside systems it depends on. Firebase (Auth, Firestore, Cloud Functions) is not drawn here. It is the platform RideDemo is built on, so it appears inside the system at [[02-Container|Level 2]].
+RideDemo as one box: who uses it, and which outside systems it depends on. Firebase (Auth, Firestore, Cloud Functions) is not drawn here. It is the platform RideDemo is built on, so it appears inside the system at [Level 2](02-Container.md).
 
 ## Diagram
 
@@ -49,7 +49,7 @@ flowchart TD
 
 Both real users sign in anonymously and pick a role on the first screen. Same app, two roles.
 
-**Simulated driver (later phase, decision #8):** not an actor. It is a demo mode *inside* RideDemo: the rider starts it with one callable, `simulateDriver`, which drives the trip with Admin SDK writes and the shared transition code. It is drawn at [[04-Component-Functions|Level 3b]]; contract in [[Simulate_Driver]].
+**Simulated driver (later phase, decision #8):** not an actor. It is a demo mode *inside* RideDemo: the rider starts it with one callable, `simulateDriver`, which drives the trip with Admin SDK writes and the shared transition code. It is drawn at [Level 3b](04-Component-Functions.md); contract in [Simulate_Driver](../API_Endpoints/Callable/Simulate_Driver.md).
 
 ## External Systems
 
@@ -70,8 +70,8 @@ Both real users sign in anonymously and pick a role on the first screen. Same ap
 
 ## Related Notes
 
-- [[00-C4-Overview]]
-- [[Architecture/README|Architecture]]
-- [[Tech_Stack/README|Tech Stack]]
-- [[External_Services]]
-- [[Build_And_Release]]
+- [00-C4-Overview](00-C4-Overview.md)
+- [Architecture](README.md)
+- [Tech Stack](../Tech_Stack/README.md)
+- [External_Services](../Tech_Stack/External_Services.md)
+- [Build_And_Release](../Tech_Stack/Build_And_Release.md)

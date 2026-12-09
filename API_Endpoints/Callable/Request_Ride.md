@@ -7,7 +7,7 @@ tags: [api, cloud-functions, callable, stripe, trips]
 
 # requestRide
 
-Creates a trip in `searching` and a Stripe PaymentIntent with `capture_method: manual`. It returns the PaymentIntent's client secret so the app can show PaymentSheet and **authorize** the card. The card is charged later, by [[Complete_Trip]].
+Creates a trip in `searching` and a Stripe PaymentIntent with `capture_method: manual`. It returns the PaymentIntent's client secret so the app can show PaymentSheet and **authorize** the card. The card is charged later, by [Complete_Trip](Complete_Trip.md).
 
 *(planned)*
 
@@ -22,7 +22,7 @@ Creates a trip in `searching` and a Stripe PaymentIntent with `capture_method: m
 | Secrets | `ROUTES_API_KEY`, `STRIPE_SECRET_KEY` |
 | Writes | `trips/{tripId}` (create), `trips/{tripId}/statusHistory/{id}`, `users/{uid}.activeTripId`, `users/{uid}.stripeCustomerId` (first ride) |
 | External | Routes API `computeRoutes`; Stripe `customers.create` (first ride, key `customer-{uid}`), `paymentIntents.create` (key `request-{tripId}`); `paymentIntents.retrieve` (a retry) |
-| State machine | `[*] → searching` ([[Trips_State_Machine]]) |
+| State machine | `[*] → searching` ([Trips_State_Machine](../../Database/Trips/Trips_State_Machine.md)) |
 
 ---
 
@@ -71,12 +71,12 @@ The client sends **no price and no route**. Both are recomputed on the server.
    - Exists with `riderId == uid` → this is a **retry**. Re-read the PaymentIntent from Stripe by the stored `paymentIntentId` (`paymentIntents.retrieve`; the client secret is **never stored** in Firestore) and return the same `{ tripId, fare, status, paymentIntentClientSecret }`. Nothing is created. If that trip is already `cancelled` or `completed`, return its `status` with `paymentIntentClientSecret: null` and make no Stripe call. The app sees the status and starts a new request with a **new** `requestId` (default set 2026-12-08). This happens before the `active_trip_exists` check, because the caller's `activeTripId` is this very trip.
    - Exists with another `riderId` → `request_id_taken`.
 2. The other checks above (outside the transaction, for a fast failure).
-3. **Routes API** pickup → dropoff (same call as [[Get_Route]]); `computeFare()` → `estimateCents`. Failure → `routes_unavailable`.
+3. **Routes API** pickup → dropoff (same call as [Get_Route](Get_Route.md)); `computeFare()` → `estimateCents`. Failure → `routes_unavailable`.
 4. `tripId = requestId`. It's known before any Stripe call, so Stripe metadata can carry it, and it's the same on every retry.
 5. **Stripe**, before the transaction:
    - If `users.stripeCustomerId` is null: `customers.create({ metadata: { uid } }, { idempotencyKey: 'customer-' + uid })`.
    - `paymentIntents.create({ amount: estimateCents, currency: 'usd', customer, capture_method: 'manual', metadata: { tripId, riderId: uid } }, { idempotencyKey: 'request-' + tripId })`.
-   - `metadata.tripId` is **required**: [[Stripe_Webhook]] finds the trip through it.
+   - `metadata.tripId` is **required**: [Stripe_Webhook](../HTTPS/Stripe_Webhook.md) finds the trip through it.
    - Failure → `payment_failed`.
 6. **Transaction**:
    - `create` `trips/{tripId}` fails if it already exists. That's a concurrent retry that won the race: re-read it and return it as in step 1.
@@ -104,17 +104,17 @@ The client sends **no price and no route**. Both are recomputed on the server.
 | `createdAt`, `updatedAt` | server timestamp |
 | `acceptedAt` … `cancelledAt` | `null` |
 
-**Unpaid trips are hidden from drivers** (decided 2026-12-08). The trip starts at `payment.status: 'requires_payment_method'`. The app confirms the card in PaymentSheet with `paymentIntentClientSecret`. Stripe then sends `payment_intent.amount_capturable_updated`, and [[Stripe_Webhook]] sets `requires_capture`. Only then does the trip match the drivers' query and rules (`status == 'searching' && payment.status == 'requires_capture'`). If the rider never confirms, [[Cancel_Stale_Requests]] cancels the trip at `requestExpiresAt` with `cancelReason: 'payment_not_authorized'`.
+**Unpaid trips are hidden from drivers** (decided 2026-12-08). The trip starts at `payment.status: 'requires_payment_method'`. The app confirms the card in PaymentSheet with `paymentIntentClientSecret`. Stripe then sends `payment_intent.amount_capturable_updated`, and [Stripe_Webhook](../HTTPS/Stripe_Webhook.md) sets `requires_capture`. Only then does the trip match the drivers' query and rules (`status == 'searching' && payment.status == 'requires_capture'`). If the rider never confirms, [Cancel_Stale_Requests](../Scheduled/Cancel_Stale_Requests.md) cancels the trip at `requestExpiresAt` with `cancelReason: 'payment_not_authorized'`.
 
-**Declined card** (decided 2026-12-08): the trip is cancelled on the first decline. [[Stripe_Webhook]] handles `payment_intent.payment_failed` by setting `cancelled`, `cancelledBy: 'system'` and `cancelReason: 'payment_not_authorized'`. **What the rider app does:** its trip listener sees `cancelled` with `payment_not_authorized`, so it closes PaymentSheet and shows "Card declined". The rider starts a new request, which means a new tap with a **new `requestId`**. The old trip and its PaymentIntent are finished.
+**Declined card** (decided 2026-12-08): the trip is cancelled on the first decline. [Stripe_Webhook](../HTTPS/Stripe_Webhook.md) handles `payment_intent.payment_failed` by setting `cancelled`, `cancelledBy: 'system'` and `cancelReason: 'payment_not_authorized'`. **What the rider app does:** its trip listener sees `cancelled` with `payment_not_authorized`, so it closes PaymentSheet and shows "Card declined". The rider starts a new request, which means a new tap with a **new `requestId`**. The old trip and its PaymentIntent are finished.
 
-**Rider closes PaymentSheet without paying** (decided 2026-12-08): the app cancels the request with the normal rider cancel, [[Update_Trip_Status]] `{ tripId, to: 'cancelled', reason: 'payment_cancelled' }` from `searching`. That releases nothing (no hold exists), closes the unconfirmed PaymentIntent and clears `activeTripId`. The rider starts again with a **new `requestId`**.
+**Rider closes PaymentSheet without paying** (decided 2026-12-08): the app cancels the request with the normal rider cancel, [Update_Trip_Status](Update_Trip_Status.md) `{ tripId, to: 'cancelled', reason: 'payment_cancelled' }` from `searching`. That releases nothing (no hold exists), closes the unconfirmed PaymentIntent and clears `activeTripId`. The rider starts again with a **new `requestId`**.
 
 ---
 
 ## Outcomes
 
-`200 { tripId, fare, status, paymentIntentClientSecret }` (also for a retry of the same `requestId`) · `unauthenticated/not_signed_in` · `invalid-argument/validation_error` · `already-exists/request_id_taken` · `permission-denied/wrong_role` · `already-exists/active_trip_exists` · `unavailable/routes_unavailable` · `unavailable/payment_failed`. See [[Error_Envelope]].
+`200 { tripId, fare, status, paymentIntentClientSecret }` (also for a retry of the same `requestId`) · `unauthenticated/not_signed_in` · `invalid-argument/validation_error` · `already-exists/request_id_taken` · `permission-denied/wrong_role` · `already-exists/active_trip_exists` · `unavailable/routes_unavailable` · `unavailable/payment_failed`. See [Error_Envelope](../Error_Envelope.md).
 
 ---
 
@@ -176,11 +176,11 @@ sequenceDiagram
 
 ## Related Notes
 
-- [[API_Endpoints/README|API Endpoints]]
-- [[Trips_Model]]
-- [[Trips_State_Machine]]
-- [[Stripe_Webhook]]
-- [[Complete_Trip]]
-- [[Cancel_Stale_Requests]]
-- [[Get_Route]]
-- [[Error_Envelope]]
+- [API Endpoints](../README.md)
+- [Trips_Model](../../Database/Trips/Trips_Model.md)
+- [Trips_State_Machine](../../Database/Trips/Trips_State_Machine.md)
+- [Stripe_Webhook](../HTTPS/Stripe_Webhook.md)
+- [Complete_Trip](Complete_Trip.md)
+- [Cancel_Stale_Requests](../Scheduled/Cancel_Stale_Requests.md)
+- [Get_Route](Get_Route.md)
+- [Error_Envelope](../Error_Envelope.md)

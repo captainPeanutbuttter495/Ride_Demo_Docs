@@ -112,7 +112,7 @@ All *(planned)*.
 | Any other user | no | no |
 | Cloud Functions (Admin SDK) | yes | any field |
 
-The other party's display name reaches the rider or driver through the **trip**: `riderName` and `driverName` are copied onto it (see [[Trips_Model]]), not by reading someone else's user doc.
+The other party's display name reaches the rider or driver through the **trip**: `riderName` and `driverName` are copied onto it (see [Trips_Model](../Trips/Trips_Model.md)), not by reading someone else's user doc.
 
 ---
 
@@ -126,8 +126,8 @@ The other party's display name reaches the rider or driver through the **trip**:
 
 ## Related Notes
 
-- [[Users_Security_Rules]]
-- [[Users_Queries_And_Indexes]]
-- [[Database_Overview|Data Model]]
-- [[Trips_Model]]
-- [[Driver_Locations_Model]]
+- [Users_Security_Rules](Users_Security_Rules.md)
+- [Users_Queries_And_Indexes](Users_Queries_And_Indexes.md)
+- [Data Model](../Database_Overview.md)
+- [Trips_Model](../Trips/Trips_Model.md)
+- [Driver_Locations_Model](../Driver_Locations/Driver_Locations_Model.md)

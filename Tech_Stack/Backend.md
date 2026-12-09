@@ -37,28 +37,28 @@ Everything else (live trip status, driver location) flows **directly between the
 
 ## Endpoints (summary)
 
-Full contracts (inputs, outputs, errors, auth checks) live in [[API_Endpoints/README|API Endpoints]]. This is the one-line version.
+Full contracts (inputs, outputs, errors, auth checks) live in [API Endpoints](../API_Endpoints/README.md). This is the one-line version.
 
 | Function | Type | Purpose | Contract |
 |----------|------|---------|----------|
-| `getRoute` | callable | Route preview + fare estimate (writes nothing) | [[Get_Route]] |
-| `requestRide` | callable | Create the trip and an authorize-only PaymentIntent. Idempotent: the app's `requestId` (one per tap, reused on retry) is the trip document ID, so a retry returns the existing trip | [[Request_Ride]] |
-| `refreshTripEta` | callable | Assigned driver refreshes `trips.etaSeconds` | [[Refresh_Trip_Eta]] |
-| `updateTripStatus` | callable | Legal status transitions only | [[Update_Trip_Status]] |
-| `completeTrip` | callable | Complete the trip and capture the payment | [[Complete_Trip]] |
-| `stripeWebhook` | HTTPS | Signed Stripe events → payment status (backup writer, never moves a status backwards). On `payment_intent.payment_failed` for a `searching` trip: cancels the trip (`system`, `payment_not_authorized`) and the PaymentIntent | [[Stripe_Webhook]] |
-| `cancelStaleRequests` | scheduled | Cancel requests no driver accepted | [[Cancel_Stale_Requests]] |
-| `simulateDriver` *(planned, later phase)* | callable, rider-started (decided 2026-12-08) | Fake driver for solo demos; built after the two-phone flow works | [[Simulate_Driver]] |
+| `getRoute` | callable | Route preview + fare estimate (writes nothing) | [Get_Route](../API_Endpoints/Callable/Get_Route.md) |
+| `requestRide` | callable | Create the trip and an authorize-only PaymentIntent. Idempotent: the app's `requestId` (one per tap, reused on retry) is the trip document ID, so a retry returns the existing trip | [Request_Ride](../API_Endpoints/Callable/Request_Ride.md) |
+| `refreshTripEta` | callable | Assigned driver refreshes `trips.etaSeconds` | [Refresh_Trip_Eta](../API_Endpoints/Callable/Refresh_Trip_Eta.md) |
+| `updateTripStatus` | callable | Legal status transitions only | [Update_Trip_Status](../API_Endpoints/Callable/Update_Trip_Status.md) |
+| `completeTrip` | callable | Complete the trip and capture the payment | [Complete_Trip](../API_Endpoints/Callable/Complete_Trip.md) |
+| `stripeWebhook` | HTTPS | Signed Stripe events → payment status (backup writer, never moves a status backwards). On `payment_intent.payment_failed` for a `searching` trip: cancels the trip (`system`, `payment_not_authorized`) and the PaymentIntent | [Stripe_Webhook](../API_Endpoints/HTTPS/Stripe_Webhook.md) |
+| `cancelStaleRequests` | scheduled | Cancel requests no driver accepted | [Cancel_Stale_Requests](../API_Endpoints/Scheduled/Cancel_Stale_Requests.md) |
+| `simulateDriver` *(planned, later phase)* | callable, rider-started (decided 2026-12-08) | Fake driver for solo demos; built after the two-phone flow works | [Simulate_Driver](../API_Endpoints/Callable/Simulate_Driver.md) |
 
 **Decided 2026-12-08: `refreshTripEta` writes `trips.etaSeconds`.** `getRoute` stays a read-only preview, because riders use it before a trip exists, and the ETA write gets its own check that only the assigned driver can trigger it. Rejected: having `getRoute` also write the ETA (a preview with side effects), and a Firestore trigger on every `driverLocations` write (a Routes API call per location ping).
 
-**Payment gate (decided 2026-12-08):** a trip is created with `payment.status: 'requires_payment_method'`. Drivers only see it after the rider's card is authorized and `stripeWebhook` sets `'requires_capture'`, so no driver accepts a ride that can't be paid. Details: [[Trips_Model]].
+**Payment gate (decided 2026-12-08):** a trip is created with `payment.status: 'requires_payment_method'`. Drivers only see it after the rider's card is authorized and `stripeWebhook` sets `'requires_capture'`, so no driver accepts a ride that can't be paid. Details: [Trips_Model](../Database/Trips/Trips_Model.md).
 
 **Who writes `payment.status` (decided 2026-12-08):** a function that calls Stripe (capture, cancel) writes the new status **only after the Stripe call succeeds**. `stripeWebhook` writes the same value again as a **backup** and never moves a status backwards, so a late or repeated webhook can't undo progress.
 
 **Retries are safe (decided 2026-12-08):** the app generates a `requestId` per tap and reuses it on retry, and `requestRide` uses it as the trip document ID, so a retried call returns the existing trip instead of creating a second one. The Stripe customer is created with the idempotency key `'customer-' + uid`, so it is never created twice.
 
-Trip statuses (confirmed 2026-12-08): `searching`, `accepted`, `arrived`, `in_progress`, `completed`, `cancelled`. There is no `expired` status: a timed-out request is `cancelled` by the system. Transitions: [[Trips_State_Machine]].
+Trip statuses (confirmed 2026-12-08): `searching`, `accepted`, `arrived`, `in_progress`, `completed`, `cancelled`. There is no `expired` status: a timed-out request is `cancelled` by the system. Transitions: [Trips_State_Machine](../Database/Trips/Trips_State_Machine.md).
 
 Callable functions (`onCall`) receive the caller's verified Firebase Auth context automatically, so every function knows *who* is asking.
 
@@ -74,8 +74,8 @@ Callable functions (`onCall`) receive the caller's verified Firebase Auth contex
 
 ## Related Notes
 
-- [[Tech_Stack/README|Tech Stack]]
-- [[Database]]
-- [[External_Services]]
-- [[Config_And_Secrets]]
-- [[API_Endpoints/README|API Endpoints]]
+- [Tech Stack](README.md)
+- [Database](Database.md)
+- [External_Services](External_Services.md)
+- [Config_And_Secrets](Config_And_Secrets.md)
+- [API Endpoints](../API_Endpoints/README.md)

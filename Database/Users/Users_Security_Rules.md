@@ -65,7 +65,7 @@ service cloud.firestore {
 | `createdAt == request.time` | Forces `serverTimestamp()`. A phone can't backdate its account. |
 | `diff(...).affectedKeys().hasOnly(['role','displayName','updatedAt'])` | On update, the client may change only these three. Any attempt to touch `activeTripId` or `stripeCustomerId` is denied. |
 | `role` unchanged **or** `activeTripId == null` | No switching rider to driver in the middle of a trip. |
-| `allow delete: if false` | Account deletion would go through a function that also cleans up the user's trips and location. The Play Store requires an in-app deletion path for apps that create accounts. What a deletion removes, and whether anonymous-only accounts count, is a **Known gap, to settle before a Play Store submission** (not built for the demo; see [[Database_Overview\|Data Model]]). |
+| `allow delete: if false` | Account deletion would go through a function that also cleans up the user's trips and location. The Play Store requires an in-app deletion path for apps that create accounts. What a deletion removes, and whether anonymous-only accounts count, is a **Known gap, to settle before a Play Store submission** (not built for the demo; see [Data Model](../Database_Overview.md)). |
 
 ---
 
@@ -89,8 +89,8 @@ service cloud.firestore {
 
 ## Related Notes
 
-- [[Users_Model]]
-- [[Users_Queries_And_Indexes]]
-- [[Trips_Security_Rules]]
-- [[Database_Overview|Data Model]]
-- [[Testing]]
+- [Users_Model](Users_Model.md)
+- [Users_Queries_And_Indexes](Users_Queries_And_Indexes.md)
+- [Trips_Security_Rules](../Trips/Trips_Security_Rules.md)
+- [Data Model](../Database_Overview.md)
+- [Testing](../../Tech_Stack/Testing.md)

@@ -9,7 +9,7 @@ tags: [tickets, phase-10, deploy, eas, play-store]
 
 **Goal: the backend runs in the cloud and a signed build is on the Google Play internal testing track.** The first half (cloud deploy) can be pulled forward for the demo. The second half is the path to the real app and is not expected inside the build window.
 
-*(planned)* · Tier: **Final** · Needs: [[Phase_06_Payments]], [[Phase_07_Hardening]], [[Phase_09_Dev_Build_And_Background_Location]]
+*(planned)* · Tier: **Final** · Needs: [Phase_06_Payments](../Phase_06_Payments/Phase_06_Payments.md), [Phase_07_Hardening](../Phase_07_Hardening/Phase_07_Hardening.md), [Phase_09_Dev_Build_And_Background_Location](../Phase_09_Dev_Build_And_Background_Location/Phase_09_Dev_Build_And_Background_Location.md)
 
 ---
 
@@ -69,10 +69,10 @@ tags: [tickets, phase-10, deploy, eas, play-store]
 
 ## Docs To Follow
 
-- [[Build_And_Release]] · [[Config_And_Secrets]] · [[Backend]]
-- [[Stripe_Webhook]] · [[Stripe_Events_Queries_And_Indexes]]
-- [[Database_Overview]] (known gaps before Play Store submission)
-- [[02-Container]]
+- [Build_And_Release](../../Tech_Stack/Build_And_Release.md) · [Config_And_Secrets](../../Tech_Stack/Config_And_Secrets.md) · [Backend](../../Tech_Stack/Backend.md)
+- [Stripe_Webhook](../../API_Endpoints/HTTPS/Stripe_Webhook.md) · [Stripe_Events_Queries_And_Indexes](../../Database/Stripe_Events/Stripe_Events_Queries_And_Indexes.md)
+- [Database_Overview](../../Database/Database_Overview.md) (known gaps before Play Store submission)
+- [02-Container](../../Architecture/02-Container.md)
 
 ---
 
@@ -86,5 +86,5 @@ tags: [tickets, phase-10, deploy, eas, play-store]
 
 ## Related Notes
 
-- [[Tickets/README|Tickets]]
-- [[Phase_09_Dev_Build_And_Background_Location]]
+- [Tickets](../README.md)
+- [Phase_09_Dev_Build_And_Background_Location](../Phase_09_Dev_Build_And_Background_Location/Phase_09_Dev_Build_And_Background_Location.md)

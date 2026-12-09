@@ -9,7 +9,7 @@ tags: [tickets, phase-7, hardening, testing, edge-cases]
 
 **Goal: the edge cases the design docs describe are handled and tested.** Each item is independent, so this phase can be done in any order and stopped at any point.
 
-*(planned)* · Tier: **Plus** · Needs: [[Phase_06_Payments]] · Next: [[Phase_08_Simulated_Driver]]
+*(planned)* · Tier: **Plus** · Needs: [Phase_06_Payments](../Phase_06_Payments/Phase_06_Payments.md) · Next: [Phase_08_Simulated_Driver](../Phase_08_Simulated_Driver/Phase_08_Simulated_Driver.md)
 
 ---
 
@@ -67,11 +67,11 @@ Ordered by value for the demo.
 
 ## Docs To Follow
 
-- [[Cancel_Stale_Requests]] · [[Stripe_Webhook]] · [[Request_Ride]]
-- [[Error_Envelope]] · [[API_Conventions]]
-- [[Trips_Security_Rules]] · [[Status_History_Security_Rules]] · [[Driver_Locations_Security_Rules]] · [[Stripe_Events_Security_Rules]]
-- [[Trips_Queries_And_Indexes]] · [[Status_History_Queries_And_Indexes]]
-- [[06-Dynamic-Diagrams]] (flow 5)
+- [Cancel_Stale_Requests](../../API_Endpoints/Scheduled/Cancel_Stale_Requests.md) · [Stripe_Webhook](../../API_Endpoints/HTTPS/Stripe_Webhook.md) · [Request_Ride](../../API_Endpoints/Callable/Request_Ride.md)
+- [Error_Envelope](../../API_Endpoints/Error_Envelope.md) · [API_Conventions](../../API_Endpoints/API_Conventions.md)
+- [Trips_Security_Rules](../../Database/Trips/Trips_Security_Rules.md) · [Status_History_Security_Rules](../../Database/Trips/Status_History/Status_History_Security_Rules.md) · [Driver_Locations_Security_Rules](../../Database/Driver_Locations/Driver_Locations_Security_Rules.md) · [Stripe_Events_Security_Rules](../../Database/Stripe_Events/Stripe_Events_Security_Rules.md)
+- [Trips_Queries_And_Indexes](../../Database/Trips/Trips_Queries_And_Indexes.md) · [Status_History_Queries_And_Indexes](../../Database/Trips/Status_History/Status_History_Queries_And_Indexes.md)
+- [06-Dynamic-Diagrams](../../Architecture/06-Dynamic-Diagrams.md) (flow 5)
 
 ---
 
@@ -85,6 +85,6 @@ Ordered by value for the demo.
 
 ## Related Notes
 
-- [[Tickets/README|Tickets]]
-- [[Phase_06_Payments]]
-- [[Phase_08_Simulated_Driver]]
+- [Tickets](../README.md)
+- [Phase_06_Payments](../Phase_06_Payments/Phase_06_Payments.md)
+- [Phase_08_Simulated_Driver](../Phase_08_Simulated_Driver/Phase_08_Simulated_Driver.md)

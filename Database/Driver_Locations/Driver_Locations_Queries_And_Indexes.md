@@ -51,7 +51,7 @@ No composite index is needed for the demo. The `(online, geohash)` index below i
 }
 ```
 
-The `location` override turns off indexing on a GeoPoint that is never filtered on; every indexed field adds write cost on a doc written every 5 s. Query 5 would also need rules allowing `list` for riders, and `geohash` added back to the allowed keys. On 2026-12-08 the user decided that only the active-trip rider may read a location, so this would have to be revisited first (see [[Database_Overview|Data Model]]).
+The `location` override turns off indexing on a GeoPoint that is never filtered on; every indexed field adds write cost on a doc written every 5 s. Query 5 would also need rules allowing `list` for riders, and `geohash` added back to the allowed keys. On 2026-12-08 the user decided that only the active-trip rider may read a location, so this would have to be revisited first (see [Data Model](../Database_Overview.md)).
 
 ---
 
@@ -70,8 +70,8 @@ Location is **over 80% of a trip's Firestore writes**. That is why it's throttle
 
 ## Related Notes
 
-- [[Driver_Locations_Model]]
-- [[Driver_Locations_Security_Rules]]
-- [[Trips_Queries_And_Indexes]]
-- [[Database_Overview|Data Model]]
-- [[Database]]
+- [Driver_Locations_Model](Driver_Locations_Model.md)
+- [Driver_Locations_Security_Rules](Driver_Locations_Security_Rules.md)
+- [Trips_Queries_And_Indexes](../Trips/Trips_Queries_And_Indexes.md)
+- [Data Model](../Database_Overview.md)
+- [Database](../../Tech_Stack/Database.md)

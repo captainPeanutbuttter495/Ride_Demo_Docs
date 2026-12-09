@@ -34,7 +34,7 @@ match /trips/{tripId} {
 }
 ```
 
-(`signedIn()` is the shared helper defined in [[Users_Security_Rules]].)
+(`signedIn()` is the shared helper defined in [Users_Security_Rules](../Users/Users_Security_Rules.md).)
 
 ---
 
@@ -55,11 +55,11 @@ For a **list** query, Firestore checks that the *query itself* can only return a
 - The driver's request list must query `where('status', '==', 'searching')` **and** `where('payment.status', '==', 'requires_capture')`. A query missing either filter is rejected, even if every matching doc happens to qualify.
 - The rider's history must query `where('riderId', '==', uid)`, and the driver's `where('driverId', '==', uid)`.
 
-See [[Trips_Queries_And_Indexes]].
+See [Trips_Queries_And_Indexes](Trips_Queries_And_Indexes.md).
 
 ### What a `searching` trip reveals to drivers
 
-Any driver can read an open request: pickup and dropoff addresses, the rider's display name, the fare estimate. That is how real rideshare apps work, but it is a privacy point to state on the Play Store **Data safety** form. One fix is to expose only an approximate pickup until a driver accepts, by moving open requests to a separate, reduced `openRequests` collection. This is a **Known gap, to settle before a Play Store submission** (not built for the demo; see [[Database_Overview|Data Model]]).
+Any driver can read an open request: pickup and dropoff addresses, the rider's display name, the fare estimate. That is how real rideshare apps work, but it is a privacy point to state on the Play Store **Data safety** form. One fix is to expose only an approximate pickup until a driver accepts, by moving open requests to a separate, reduced `openRequests` collection. This is a **Known gap, to settle before a Play Store submission** (not built for the demo; see [Data Model](../Database_Overview.md)).
 
 ---
 
@@ -86,9 +86,9 @@ Any driver can read an open request: pickup and dropoff addresses, the rider's d
 
 ## Related Notes
 
-- [[Trips_Model]]
-- [[Trips_State_Machine]]
-- [[Trips_Queries_And_Indexes]]
-- [[Status_History_Security_Rules]]
-- [[Driver_Locations_Security_Rules]]
-- [[Database_Overview|Data Model]]
+- [Trips_Model](Trips_Model.md)
+- [Trips_State_Machine](Trips_State_Machine.md)
+- [Trips_Queries_And_Indexes](Trips_Queries_And_Indexes.md)
+- [Status_History_Security_Rules](Status_History/Status_History_Security_Rules.md)
+- [Driver_Locations_Security_Rules](../Driver_Locations/Driver_Locations_Security_Rules.md)
+- [Data Model](../Database_Overview.md)

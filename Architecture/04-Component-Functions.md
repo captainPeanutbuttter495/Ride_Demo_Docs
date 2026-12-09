@@ -2,7 +2,7 @@
 
 > **Target architecture: not built yet (2026-12-08).**
 
-Inside the `functions/` container. Each function's request, response, checks and errors are specified in its own note in [[API_Endpoints/README|API Endpoints]]; this diagram shows how the pieces fit together.
+Inside the `functions/` container. Each function's request, response, checks and errors are specified in its own note in [API Endpoints](../API_Endpoints/README.md); this diagram shows how the pieces fit together.
 
 ## Diagram
 
@@ -118,32 +118,32 @@ flowchart TD
 
 | Function | Trigger | Called by | Writes | Calls out to | Contract |
 |----------|---------|-----------|--------|--------------|----------|
-| `getRoute` | `onCall` | rider, driver | nothing | Routes API | [[Get_Route]] |
-| `requestRide` | `onCall` | rider | trip (`searching`, payment `requires_payment_method`) with doc ID = the app's `requestId`, so a retry returns the same trip; statusHistory, `users.activeTripId` | Routes API, Stripe (customer with key `customer-`+uid, PaymentIntent with manual capture) | [[Request_Ride]] |
-| `updateTripStatus` | `onCall` | driver; rider (cancel) | status, `driverId`, ETA (on accept and start), statusHistory, both `activeTripId`s | Routes API (ETA on accept and on start; transition still succeeds with `etaSeconds: null` if Routes fails), Stripe (cancel) | [[Update_Trip_Status]] |
-| `completeTrip` | `onCall` | assigned driver | `completed`, `fare.finalCents`, payment status, clears `activeTripId`s | Stripe (capture) | [[Complete_Trip]] |
-| `refreshTripEta` | `onCall` | assigned driver | `etaSeconds`, `etaUpdatedAt` (server minimum interval 20 s) | Routes API | [[Refresh_Trip_Eta]] |
-| `stripeWebhook` | `onRequest` | Stripe | `stripeEvents/{evt_id}`; `trips.payment.status` as a **backup** (never moves backwards); on `payment_intent.payment_failed` for a `searching` trip: system cancel (`payment_not_authorized`), history, clears the rider's `activeTripId` | Stripe (cancel the PaymentIntent, declines only) | [[Stripe_Webhook]] |
-| `cancelStaleRequests` | `onSchedule` (every minute) | Cloud Scheduler | `cancelled` (`cancelledBy: 'system'`), statusHistory, clears `activeTripId` | Stripe (cancel) | [[Cancel_Stale_Requests]] |
-| `simulateDriver` *(later phase, #8)* | `onCall` | rider (demo toggle) | drives the trip: `driverLocations` and status changes with `isSimulated`, via Admin SDK and the shared transition code | Routes API; Stripe (capture, through the shared completion code) | [[Simulate_Driver]] |
+| `getRoute` | `onCall` | rider, driver | nothing | Routes API | [Get_Route](../API_Endpoints/Callable/Get_Route.md) |
+| `requestRide` | `onCall` | rider | trip (`searching`, payment `requires_payment_method`) with doc ID = the app's `requestId`, so a retry returns the same trip; statusHistory, `users.activeTripId` | Routes API, Stripe (customer with key `customer-`+uid, PaymentIntent with manual capture) | [Request_Ride](../API_Endpoints/Callable/Request_Ride.md) |
+| `updateTripStatus` | `onCall` | driver; rider (cancel) | status, `driverId`, ETA (on accept and start), statusHistory, both `activeTripId`s | Routes API (ETA on accept and on start; transition still succeeds with `etaSeconds: null` if Routes fails), Stripe (cancel) | [Update_Trip_Status](../API_Endpoints/Callable/Update_Trip_Status.md) |
+| `completeTrip` | `onCall` | assigned driver | `completed`, `fare.finalCents`, payment status, clears `activeTripId`s | Stripe (capture) | [Complete_Trip](../API_Endpoints/Callable/Complete_Trip.md) |
+| `refreshTripEta` | `onCall` | assigned driver | `etaSeconds`, `etaUpdatedAt` (server minimum interval 20 s) | Routes API | [Refresh_Trip_Eta](../API_Endpoints/Callable/Refresh_Trip_Eta.md) |
+| `stripeWebhook` | `onRequest` | Stripe | `stripeEvents/{evt_id}`; `trips.payment.status` as a **backup** (never moves backwards); on `payment_intent.payment_failed` for a `searching` trip: system cancel (`payment_not_authorized`), history, clears the rider's `activeTripId` | Stripe (cancel the PaymentIntent, declines only) | [Stripe_Webhook](../API_Endpoints/HTTPS/Stripe_Webhook.md) |
+| `cancelStaleRequests` | `onSchedule` (every minute) | Cloud Scheduler | `cancelled` (`cancelledBy: 'system'`), statusHistory, clears `activeTripId` | Stripe (cancel) | [Cancel_Stale_Requests](../API_Endpoints/Scheduled/Cancel_Stale_Requests.md) |
+| `simulateDriver` *(later phase, #8)* | `onCall` | rider (demo toggle) | drives the trip: `driverLocations` and status changes with `isSimulated`, via Admin SDK and the shared transition code | Routes API; Stripe (capture, through the shared completion code) | [Simulate_Driver](../API_Endpoints/Callable/Simulate_Driver.md) |
 
-Shared rules every callable follows (auth check, zod validation, error envelope, region): [[API_Conventions]], [[Error_Envelope]].
+Shared rules every callable follows (auth check, zod validation, error envelope, region): [API_Conventions](../API_Endpoints/API_Conventions.md), [Error_Envelope](../API_Endpoints/Error_Envelope.md).
 
 ## Shared Modules
 
 | Module | Responsibility | Why it's separate |
 |--------|----------------|-------------------|
 | auth + validation | Reject unauthenticated calls; parse `request.data` with zod (#9) | Same first two steps in every callable. Full check order: auth → validation → trip exists → who (role / participant) → state → payment → external calls |
-| `tripStateMachine` | `canTransition(from, to)`; who may trigger it is checked separately in each function | Pure TS, the same logic the app uses to show buttons; unit tested. States: [[Trips_State_Machine]] |
-| `fare` | `computeFare(distanceMeters, durationSeconds)` | Pure TS; `getRoute` and `requestRide` must quote the same number (upfront pricing, #11). Formula in [[05-Code]] |
+| `tripStateMachine` | `canTransition(from, to)`; who may trigger it is checked separately in each function | Pure TS, the same logic the app uses to show buttons; unit tested. States: [Trips_State_Machine](../Database/Trips/Trips_State_Machine.md) |
+| `fare` | `computeFare(distanceMeters, durationSeconds)` | Pure TS; `getRoute` and `requestRide` must quote the same number (upfront pricing, #11). Formula in [05-Code](05-Code.md) |
 | `routesClient` | Calls `computeRoutes` with a field mask | One place that holds the Routes key and the billing-sensitive field mask |
 | `stripeClient` | Create / capture / cancel with idempotency keys (customer key `customer-`+uid) | Retries never double-charge. A function writes the new `payment.status` only **after** its Stripe call succeeds; if a cancel fails, the status stays as it was and cleanup is manual |
 | `tripRepo` | Firestore transactions that write the trip, its statusHistory entry and `activeTripId`s together | Status, audit trail and permissions never drift apart |
 
 ## Related Notes
 
-- [[02-Container]] (zoom out)
-- [[05-Code]] (zoom in)
-- [[06-Dynamic-Diagrams]]
-- [[API_Endpoints/README|API Endpoints]]
-- [[Backend]]
+- [02-Container](02-Container.md) (zoom out)
+- [05-Code](05-Code.md) (zoom in)
+- [06-Dynamic-Diagrams](06-Dynamic-Diagrams.md)
+- [API Endpoints](../API_Endpoints/README.md)
+- [Backend](../Tech_Stack/Backend.md)

@@ -19,10 +19,10 @@ This vault lives **outside the code repo** (`C:\Users\mbg91918\RideDemo-Docs`) s
 ## Current State (as of 2026-12-08)
 
 - **Planning phase.** No app code has been written yet.
-- The tech stack has been chosen and documented. See [[Tech_Stack/README|Tech Stack]].
+- The tech stack has been chosen and documented. See [Tech Stack](Tech_Stack/README.md).
 - The backend is **Firebase Cloud Functions (2nd gen, TypeScript)** (confirmed 2026-12-08).
 - Trip statuses confirmed: `searching`, `accepted`, `arrived`, `in_progress`, `completed`, `cancelled` (a request no driver accepts is cancelled by the system).
-- Documented: tech stack, architecture (C4), data model, API endpoints. All 11 stack decisions were made on 2026-12-08 (see [[Tech_Stack/README|Tech Stack]]).
+- Documented: tech stack, architecture (C4), data model, API endpoints. All 11 stack decisions were made on 2026-12-08 (see [Tech Stack](Tech_Stack/README.md)).
 
 ---
 
@@ -30,37 +30,37 @@ This vault lives **outside the code repo** (`C:\Users\mbg91918\RideDemo-Docs`) s
 
 ### Tech Stack
 
-- [[Tech_Stack/README|Tech Stack overview]]: the whole stack on one page, plus the 11 decisions
-- [[Frontend]]: Expo, Expo Router, maps, location, state
-- [[Backend]]: Cloud Functions, endpoints, secrets
-- [[Database]]: Firestore, security rules, cost model
-- [[External_Services]]: Google Maps SDK, Google Routes API, Stripe
-- [[Testing]]: Jest, Testing Library, Firebase emulators
-- [[Build_And_Release]]: Expo Go vs dev builds, EAS, Google Play
-- [[Config_And_Secrets]]: what is public, what is secret, where each value lives
-- [[Tooling]]: CLIs, linting, formatting, versions
+- [Tech Stack overview](Tech_Stack/README.md): the whole stack on one page, plus the 11 decisions
+- [Frontend](Tech_Stack/Frontend.md): Expo, Expo Router, maps, location, state
+- [Backend](Tech_Stack/Backend.md): Cloud Functions, endpoints, secrets
+- [Database](Tech_Stack/Database.md): Firestore, security rules, cost model
+- [External_Services](Tech_Stack/External_Services.md): Google Maps SDK, Google Routes API, Stripe
+- [Testing](Tech_Stack/Testing.md): Jest, Testing Library, Firebase emulators
+- [Build_And_Release](Tech_Stack/Build_And_Release.md): Expo Go vs dev builds, EAS, Google Play
+- [Config_And_Secrets](Tech_Stack/Config_And_Secrets.md): what is public, what is secret, where each value lives
+- [Tooling](Tech_Stack/Tooling.md): CLIs, linting, formatting, versions
 
 ### Architecture
 
-- [[Architecture/README|Architecture index]]: how the folder is organized
-- [[00-C4-Overview|C4 Overview]]: the C4 levels and the key decisions they show
-- [[01-SystemContext]]: RideDemo, the rider and driver, and the external systems
-- [[02-Container]]: the app, Cloud Functions, Firestore, Auth and the external services
-- [[03-Component-App]]: inside the app: routes, features, hooks, services, pure logic
-- [[04-Component-Functions]]: inside Cloud Functions: each function and its dependencies
-- [[05-Code]]: entity summary and the pure logic modules (state machine, throttle, fare)
-- [[06-Dynamic-Diagrams]]: runtime flows: request a ride, driver accepts, live location and ETA, complete and capture, cancel
+- [Architecture index](Architecture/README.md): how the folder is organized
+- [C4 Overview](Architecture/00-C4-Overview.md): the C4 levels and the key decisions they show
+- [01-SystemContext](Architecture/01-SystemContext.md): RideDemo, the rider and driver, and the external systems
+- [02-Container](Architecture/02-Container.md): the app, Cloud Functions, Firestore, Auth and the external services
+- [03-Component-App](Architecture/03-Component-App.md): inside the app: routes, features, hooks, services, pure logic
+- [04-Component-Functions](Architecture/04-Component-Functions.md): inside Cloud Functions: each function and its dependencies
+- [05-Code](Architecture/05-Code.md): entity summary and the pure logic modules (state machine, throttle, fare)
+- [06-Dynamic-Diagrams](Architecture/06-Dynamic-Diagrams.md): runtime flows: request a ride, driver accepts, live location and ETA, complete and capture, cancel
 
 ### Data Model
 
-- [[Database_Overview|Data Model overview]]: the full ER diagram, collections and write matrix (`Database/`, one subfolder per collection)
-- [[Trips_State_Machine]]: trip statuses and allowed transitions
+- [Data Model overview](Database/Database_Overview.md): the full ER diagram, collections and write matrix (`Database/`, one subfolder per collection)
+- [Trips_State_Machine](Database/Trips/Trips_State_Machine.md): trip statuses and allowed transitions
 
 ### API Endpoints
 
-- [[API_Endpoints/README|API Endpoints]]: contract for every Cloud Function
-- [[Error_Envelope]]: the error shape every function returns
-- [[Client_Direct_Firestore]]: what the app reads and writes in Firestore directly, without a function
+- [API Endpoints](API_Endpoints/README.md): contract for every Cloud Function
+- [Error_Envelope](API_Endpoints/Error_Envelope.md): the error shape every function returns
+- [Client_Direct_Firestore](API_Endpoints/Client_Direct_Firestore.md): what the app reads and writes in Firestore directly, without a function
 
 ### Coming next
 
@@ -70,7 +70,7 @@ This vault lives **outside the code repo** (`C:\Users\mbg91918\RideDemo-Docs`) s
 
 ## Conventions
 
-- File names use `PascalCase_Underscores`. Notes link with `[[wiki-links]]` and end with `## Related Notes`.
+- File names use `PascalCase_Underscores`. Notes link with relative Markdown links (`[Frontend](Tech_Stack/Frontend.md)`, not `[[wiki-links]]`) so they work on GitHub and in Obsidian, and end with `## Related Notes`.
 - Diagrams are **Mermaid** using the C4 model, with the same init line and palette as my other vaults:
 
 ```

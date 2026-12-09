@@ -48,7 +48,7 @@ No composite indexes. Two pieces of configuration:
 | Operation | Count |
 |-----------|-------|
 | Events per completed trip | ~2 to 3 (`amount_capturable_updated` after the hold, `succeeded` after capture) |
-| Per event | 1 read (existence check) + 1 write (event doc) + 1 write (trip `payment.status`, also counted under trip writes in [[Database_Overview\|Data Model]]) |
+| Per event | 1 read (existence check) + 1 write (event doc) + 1 write (trip `payment.status`, also counted under trip writes in [Data Model](../Database_Overview.md)) |
 | A Stripe retry | 1 read, no writes |
 
 Small next to driver location.
@@ -57,7 +57,7 @@ Small next to driver location.
 
 ## Related Notes
 
-- [[Stripe_Events_Model]]
-- [[Stripe_Events_Security_Rules]]
-- [[Trips_Queries_And_Indexes]]
-- [[Database_Overview|Data Model]]
+- [Stripe_Events_Model](Stripe_Events_Model.md)
+- [Stripe_Events_Security_Rules](Stripe_Events_Security_Rules.md)
+- [Trips_Queries_And_Indexes](../Trips/Trips_Queries_And_Indexes.md)
+- [Data Model](../Database_Overview.md)

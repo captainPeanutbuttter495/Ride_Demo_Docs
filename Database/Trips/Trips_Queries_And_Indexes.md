@@ -105,8 +105,8 @@ The ETA writes are the part to keep throttled: each one also triggers a read for
 
 ## Related Notes
 
-- [[Trips_Model]]
-- [[Trips_Security_Rules]]
-- [[Trips_State_Machine]]
-- [[Status_History_Queries_And_Indexes]]
-- [[Database_Overview|Data Model]]
+- [Trips_Model](Trips_Model.md)
+- [Trips_Security_Rules](Trips_Security_Rules.md)
+- [Trips_State_Machine](Trips_State_Machine.md)
+- [Status_History_Queries_And_Indexes](Status_History/Status_History_Queries_And_Indexes.md)
+- [Data Model](../Database_Overview.md)

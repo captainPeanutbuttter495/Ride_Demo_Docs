@@ -34,9 +34,9 @@ The real security for this flow is **not** in Firestore rules. It is:
 | Control | Where |
 |---------|-------|
 | Webhook signature check (`Stripe-Signature` + signing secret) | `stripeWebhook` |
-| Signing secret held in Secret Manager (`defineSecret`) | [[Config_And_Secrets]] |
+| Signing secret held in Secret Manager (`defineSecret`) | [Config_And_Secrets](../../Tech_Stack/Config_And_Secrets.md) |
 | Reject `livemode: true` events | `stripeWebhook` |
-| Idempotency through the event doc | [[Stripe_Events_Model]] |
+| Idempotency through the event doc | [Stripe_Events_Model](Stripe_Events_Model.md) |
 
 ---
 
@@ -48,13 +48,13 @@ The real security for this flow is **not** in Firestore rules. It is:
 | 2 | Signed-in user creates an event doc | denied |
 | 3 | Unauthenticated read | denied |
 
-The webhook itself is tested in the Functions emulator with `stripe trigger payment_intent.succeeded` and by sending the same event twice (the second must change nothing). See [[Testing]].
+The webhook itself is tested in the Functions emulator with `stripe trigger payment_intent.succeeded` and by sending the same event twice (the second must change nothing). See [Testing](../../Tech_Stack/Testing.md).
 
 ---
 
 ## Related Notes
 
-- [[Stripe_Events_Model]]
-- [[Stripe_Events_Queries_And_Indexes]]
-- [[Config_And_Secrets]]
-- [[Database_Overview|Data Model]]
+- [Stripe_Events_Model](Stripe_Events_Model.md)
+- [Stripe_Events_Queries_And_Indexes](Stripe_Events_Queries_And_Indexes.md)
+- [Config_And_Secrets](../../Tech_Stack/Config_And_Secrets.md)
+- [Data Model](../Database_Overview.md)

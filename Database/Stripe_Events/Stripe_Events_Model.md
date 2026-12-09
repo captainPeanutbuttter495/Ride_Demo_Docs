@@ -130,9 +130,9 @@ All *(planned)*. The Stripe API itself is an external system and isn't drawn her
 
 ## Related Notes
 
-- [[Stripe_Events_Security_Rules]]
-- [[Stripe_Events_Queries_And_Indexes]]
-- [[Trips_Model]]
-- [[External_Services]]
-- [[Backend]]
-- [[Database_Overview|Data Model]]
+- [Stripe_Events_Security_Rules](Stripe_Events_Security_Rules.md)
+- [Stripe_Events_Queries_And_Indexes](Stripe_Events_Queries_And_Indexes.md)
+- [Trips_Model](../Trips/Trips_Model.md)
+- [External_Services](../../Tech_Stack/External_Services.md)
+- [Backend](../../Tech_Stack/Backend.md)
+- [Data Model](../Database_Overview.md)

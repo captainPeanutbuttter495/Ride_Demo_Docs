@@ -45,7 +45,7 @@ About **2 reads and 4 writes** (set and clear `activeTripId` for rider and drive
 
 ## Related Notes
 
-- [[Users_Model]]
-- [[Users_Security_Rules]]
-- [[Trips_Queries_And_Indexes]]
-- [[Database_Overview|Data Model]]
+- [Users_Model](Users_Model.md)
+- [Users_Security_Rules](Users_Security_Rules.md)
+- [Trips_Queries_And_Indexes](../Trips/Trips_Queries_And_Indexes.md)
+- [Data Model](../Database_Overview.md)

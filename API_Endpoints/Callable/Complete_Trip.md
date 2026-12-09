@@ -60,7 +60,7 @@ export interface CompleteTripOutput {
 
 | Option | How | Trade-off |
 |--------|-----|-----------|
-| **A. Upfront pricing** *(chosen)* | `finalCents = estimateCents` | Simple, always capturable, and what the rider saw. Matches "price is fixed at request" in [[Trips_Model]]. |
+| **A. Upfront pricing** *(chosen)* | `finalCents = estimateCents` | Simple, always capturable, and what the rider saw. Matches "price is fixed at request" in [Trips_Model](../../Database/Trips/Trips_Model.md). |
 | B. Cap at the authorized amount | Recompute from the driven route, `min(recomputed, estimateCents)` | Only ever lowers the price, and needs the driven distance, which isn't stored. |
 | C. Authorize estimate + buffer (e.g. +20 %) | Capture the recomputed fare up to the buffer | Most realistic; holds more on the card than the rider expects. |
 
@@ -88,7 +88,7 @@ The capture uses `amount_to_capture: finalCents`, which equals the authorized am
 
 ## Outcomes
 
-`200 { tripId, finalCents, paymentStatus }` · `unauthenticated/not_signed_in` · `invalid-argument/validation_error` · `not-found/trip_not_found` · `permission-denied/not_trip_participant` · `failed-precondition/illegal_transition` · `failed-precondition/payment_not_authorized` · `unavailable/payment_failed`. See [[Error_Envelope]].
+`200 { tripId, finalCents, paymentStatus }` · `unauthenticated/not_signed_in` · `invalid-argument/validation_error` · `not-found/trip_not_found` · `permission-denied/not_trip_participant` · `failed-precondition/illegal_transition` · `failed-precondition/payment_not_authorized` · `unavailable/payment_failed`. See [Error_Envelope](../Error_Envelope.md).
 
 ---
 
@@ -142,9 +142,9 @@ sequenceDiagram
 
 ## Related Notes
 
-- [[API_Endpoints/README|API Endpoints]]
-- [[Request_Ride]]
-- [[Stripe_Webhook]]
-- [[Trips_State_Machine]]
-- [[Trips_Model]]
-- [[Error_Envelope]]
+- [API Endpoints](../README.md)
+- [Request_Ride](Request_Ride.md)
+- [Stripe_Webhook](../HTTPS/Stripe_Webhook.md)
+- [Trips_State_Machine](../../Database/Trips/Trips_State_Machine.md)
+- [Trips_Model](../../Database/Trips/Trips_Model.md)
+- [Error_Envelope](../Error_Envelope.md)

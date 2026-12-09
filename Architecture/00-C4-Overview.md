@@ -10,12 +10,12 @@ The C4 model (Context, Containers, Components, Code) is a set of hierarchical ar
 
 | Level | Diagram | File | Description |
 |-------|---------|------|-------------|
-| **1** | [[01-SystemContext\|System Context]] | `01-SystemContext.md` | RideDemo, the rider and driver, Google Maps Platform, Stripe, Google Play |
-| **2** | [[02-Container\|Container]] | `02-Container.md` | Expo app, Cloud Functions, Firestore, Firebase Auth, Secret Manager |
-| **3a** | [[03-Component-App\|Component (App)]] | `03-Component-App.md` | Routes, feature modules, hooks, services, pure logic |
-| **3b** | [[04-Component-Functions\|Component (Functions)]] | `04-Component-Functions.md` | Callables, webhook, shared server modules |
-| **4** | [[05-Code\|Code]] | `05-Code.md` | Data summary, throttle rule, fare formula, transition check |
-| **Dyn** | [[06-Dynamic-Diagrams\|Dynamic]] | `06-Dynamic-Diagrams.md` | Runtime flows of one trip |
+| **1** | [System Context](01-SystemContext.md) | `01-SystemContext.md` | RideDemo, the rider and driver, Google Maps Platform, Stripe, Google Play |
+| **2** | [Container](02-Container.md) | `02-Container.md` | Expo app, Cloud Functions, Firestore, Firebase Auth, Secret Manager |
+| **3a** | [Component (App)](03-Component-App.md) | `03-Component-App.md` | Routes, feature modules, hooks, services, pure logic |
+| **3b** | [Component (Functions)](04-Component-Functions.md) | `04-Component-Functions.md` | Callables, webhook, shared server modules |
+| **4** | [Code](05-Code.md) | `05-Code.md` | Data summary, throttle rule, fare formula, transition check |
+| **Dyn** | [Dynamic](06-Dynamic-Diagrams.md) | `06-Dynamic-Diagrams.md` | Runtime flows of one trip |
 
 No Level 0 (System Landscape): RideDemo has no wider ecosystem.
 
@@ -68,8 +68,8 @@ Diagram types:
 
 - `flowchart TD` for context, container, and component diagrams
 - `sequenceDiagram` with `rect rgb(...)` blocks for dynamic flows
-- `erDiagram` for the entity summary (the field-level schema lives in [[Database_Overview|Data Model]])
-- The trip state machine is drawn once, in [[Trips_State_Machine]], and linked from here
+- `erDiagram` for the entity summary (the field-level schema lives in [Data Model](../Database/Database_Overview.md))
+- The trip state machine is drawn once, in [Trips_State_Machine](../Database/Trips/Trips_State_Machine.md), and linked from here
 
 ## Key Architecture Decisions Visible in Diagrams
 
@@ -89,9 +89,9 @@ Diagram types:
 
 ## Related Notes
 
-- [[Architecture/README|Architecture]]
-- [[01-SystemContext]]
-- [[Tech_Stack/README|Tech Stack]]
-- [[Database_Overview|Data Model]]
-- [[Trips_State_Machine]]
-- [[API_Endpoints/README|API Endpoints]]
+- [Architecture](README.md)
+- [01-SystemContext](01-SystemContext.md)
+- [Tech Stack](../Tech_Stack/README.md)
+- [Data Model](../Database/Database_Overview.md)
+- [Trips_State_Machine](../Database/Trips/Trips_State_Machine.md)
+- [API Endpoints](../API_Endpoints/README.md)

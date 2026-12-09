@@ -19,8 +19,8 @@ One document per ride request: the center of the data model. Both apps render th
 |---|---|
 | Path | `trips/{tripId}` |
 | Doc ID | The app's `requestId` (one per Request Ride tap, reused on retry), used by `requestRide` as the trip ID. A retried request returns the existing trip and creates nothing. |
-| Subcollection | `statusHistory/{entryId}`, see [[Status_History_Model]] |
-| Lifetime | Kept after `completed` / `cancelled` for history and the Trip Complete screen. How long trips (with their pickup and dropoff locations) are kept is a **Known gap, to settle before a Play Store submission** (not built for the demo; see [[Database_Overview\|Data Model]]). |
+| Subcollection | `statusHistory/{entryId}`, see [Status_History_Model](Status_History/Status_History_Model.md) |
+| Lifetime | Kept after `completed` / `cancelled` for history and the Trip Complete screen. How long trips (with their pickup and dropoff locations) are kept is a **Known gap, to settle before a Play Store submission** (not built for the demo; see [Data Model](../Database_Overview.md)). |
 
 ---
 
@@ -32,11 +32,11 @@ One document per ride request: the center of the data model. Both apps render th
 | `riderName` | string | yes | `requestRide` | Copied from `users.displayName` so the driver never reads the rider's user doc |
 | `driverId` | string (FK `users`) \| null | yes | `updateTripStatus` (accept) | `null` while `searching` |
 | `driverName` | string \| null | yes | `updateTripStatus` (accept) | Denormalized, same reason. If the driver cancels after accepting, `driverId` and `driverName` are **kept** (the trip records who cancelled). |
-| `status` | `TripStatus` | yes | `requestRide`, `updateTripStatus`, `completeTrip`, `cancelStaleRequests`, `stripeWebhook` (declined card while `searching`) | See [[Trips_State_Machine]] |
+| `status` | `TripStatus` | yes | `requestRide`, `updateTripStatus`, `completeTrip`, `cancelStaleRequests`, `stripeWebhook` (declined card while `searching`) | See [Trips_State_Machine](Trips_State_Machine.md) |
 | `pickup` | `{ location: GeoPoint, address: string }` | yes | `requestRide` | Rider's position at request time. `address` comes from `expo-location` reverse geocoding on the device, falling back to the coordinates as text (`'lat, lng'`). |
 | `dropoff` | `{ location: GeoPoint, address: string }` | yes | `requestRide` | Tapped on the map. `address` comes from `expo-location` reverse geocoding on the device, falling back to the coordinates as text (`'lat, lng'`). |
 | `route` | `{ polyline: string, distanceMeters: number, durationSeconds: number }` | yes | `requestRide` | From the Routes API (pickup to dropoff). `polyline` is Google's encoded polyline. |
-| `fare` | `{ estimateCents: number, finalCents: number \| null, currency: 'usd' }` | yes | `requestRide`, `completeTrip` | Integer cents. Formula: `max(600, 250 + 120 per km + 30 per minute)` from `route` (see [[05-Code]]). **Upfront pricing:** the estimate is computed at request, and `completeTrip` sets `finalCents = estimateCents`. The capture can never exceed the hold. |
+| `fare` | `{ estimateCents: number, finalCents: number \| null, currency: 'usd' }` | yes | `requestRide`, `completeTrip` | Integer cents. Formula: `max(600, 250 + 120 per km + 30 per minute)` from `route` (see [05-Code](../../Architecture/05-Code.md)). **Upfront pricing:** the estimate is computed at request, and `completeTrip` sets `finalCents = estimateCents`. The capture can never exceed the hold. |
 | `etaSeconds` | number \| null | yes | `updateTripStatus` (accept, start), `refreshTripEta` | To pickup while `accepted` (set on accept), `0` on `arrived`, to dropoff while `in_progress` (set on start), `null` on complete or cancel. Accept and start use the shared ETA helper; if its Routes call fails, the transition still succeeds with `null`. Only the assigned driver can call `refreshTripEta`, and the server enforces a minimum interval using `etaUpdatedAt`. |
 | `etaUpdatedAt` | timestamp \| null | yes | functions | Lets the app count down between refreshes |
 | `payment` | `{ paymentIntentId: string, status: PaymentStatus }` | yes | `requestRide`, `completeTrip`, the cancel paths, `stripeWebhook` (backup) | `requires_payment_method` when created (the app hasn't confirmed the card yet). `requires_capture` once the hold is authorized (`amount_capturable_updated` webhook); **only then can drivers see the trip**. Then `succeeded` (capture), `canceled` (cancel) or `failed` (a failed capture in `completeTrip` only). **Writer rule:** the function writes the new status only **after** its Stripe call succeeds; `stripeWebhook` writes the same value again as a backup. Order: `requires_payment_method` < `requires_capture` < `succeeded` / `canceled` / `failed`; the last three are terminal and none overwrites another, so nothing ever moves backwards. If a Stripe cancel fails, the status stays as it was, is logged, and is fixed by hand. |
@@ -185,10 +185,10 @@ Some fields (names, milestone timestamps) are left out of the diagram for space;
 
 ## Related Notes
 
-- [[Trips_State_Machine]]
-- [[Trips_Security_Rules]]
-- [[Trips_Queries_And_Indexes]]
-- [[Status_History_Model]]
-- [[Stripe_Events_Model]]
-- [[Database_Overview|Data Model]]
-- [[Backend]]
+- [Trips_State_Machine](Trips_State_Machine.md)
+- [Trips_Security_Rules](Trips_Security_Rules.md)
+- [Trips_Queries_And_Indexes](Trips_Queries_And_Indexes.md)
+- [Status_History_Model](Status_History/Status_History_Model.md)
+- [Stripe_Events_Model](../Stripe_Events/Stripe_Events_Model.md)
+- [Data Model](../Database_Overview.md)
+- [Backend](../../Tech_Stack/Backend.md)

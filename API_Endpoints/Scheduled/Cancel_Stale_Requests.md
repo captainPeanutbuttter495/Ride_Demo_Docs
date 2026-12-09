@@ -23,9 +23,9 @@ Runs every minute. It cancels `searching` trips that passed `requestExpiresAt` (
 | Writes | `trips/{tripId}` (incl. `payment.status` after the Stripe cancel), `statusHistory`, rider `users.activeTripId` |
 | External | Stripe `paymentIntents.cancel` |
 | State machine | `searching → cancelled` (`cancelledBy: 'system'`) |
-| Index | Composite D in [[Trips_Queries_And_Indexes]]: `(status, requestExpiresAt)` |
+| Index | Composite D in [Trips_Queries_And_Indexes](../../Database/Trips/Trips_Queries_And_Indexes.md): `(status, requestExpiresAt)` |
 
-There is no request or response. Failures are logged, not returned ([[Error_Envelope]]).
+There is no request or response. Failures are logged, not returned ([Error_Envelope](../Error_Envelope.md)).
 
 ---
 
@@ -38,7 +38,7 @@ There is no request or response. Failures are logged, not returned ([[Error_Enve
    - Write `status: 'cancelled'`, `cancelledBy: 'system'`, `cancelReason`, `cancelledAt`, `etaSeconds: null`, `updatedAt`.
    - History entry `{ from: 'searching', to: 'cancelled', byUid: 'system', byRole: 'system', reason: cancelReason }`.
    - Clear the rider's `users.activeTripId`. There is no driver to clear.
-3. After each commit: `paymentIntents.cancel(paymentIntentId, { idempotencyKey: 'cancel-' + tripId })`. This releases the hold, or just closes an unconfirmed PaymentIntent. On success, the function writes `payment.status: 'canceled'` itself; the `payment_intent.canceled` webhook writes the same value again as a backup. On failure, `payment.status` stays as it was, and the error is logged and cleaned up by hand (decided 2026-12-08, the same rule as [[Update_Trip_Status]]).
+3. After each commit: `paymentIntents.cancel(paymentIntentId, { idempotencyKey: 'cancel-' + tripId })`. This releases the hold, or just closes an unconfirmed PaymentIntent. On success, the function writes `payment.status: 'canceled'` itself; the `payment_intent.canceled` webhook writes the same value again as a backup. On failure, `payment.status` stays as it was, and the error is logged and cleaned up by hand (decided 2026-12-08, the same rule as [Update_Trip_Status](../Callable/Update_Trip_Status.md)).
 4. Each trip is independent: one failure is logged (`logger.error({ tripId, reason })`) and the loop continues. The next run picks the trip up again if it's still `searching`.
 
 A trip may live up to ~3 minutes in total (2 min timeout + up to 1 min until the next run). The rider app can show "no drivers found" at `requestExpiresAt` from its own timer, and the server catches up.
@@ -100,9 +100,9 @@ Then `paymentIntents.cancel` succeeds, and the function sets `payment.status` to
 
 ## Related Notes
 
-- [[API_Endpoints/README|API Endpoints]]
-- [[Trips_State_Machine]]
-- [[Trips_Queries_And_Indexes]]
-- [[Request_Ride]]
-- [[Stripe_Webhook]]
-- [[Error_Envelope]]
+- [API Endpoints](../README.md)
+- [Trips_State_Machine](../../Database/Trips/Trips_State_Machine.md)
+- [Trips_Queries_And_Indexes](../../Database/Trips/Trips_Queries_And_Indexes.md)
+- [Request_Ride](../Callable/Request_Ride.md)
+- [Stripe_Webhook](../HTTPS/Stripe_Webhook.md)
+- [Error_Envelope](../Error_Envelope.md)

@@ -55,9 +55,9 @@ export interface GetRouteOutput {
 
 ## Behavior
 
-1. `POST https://routes.googleapis.com/directions/v2:computeRoutes` with `travelMode: DRIVE` and field mask `routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline` ([[External_Services]]).
+1. `POST https://routes.googleapis.com/directions/v2:computeRoutes` with `travelMode: DRIVE` and field mask `routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline` ([External_Services](../../Tech_Stack/External_Services.md)).
 2. No route returned, or the request fails → `routes_unavailable`.
-3. `fare.estimateCents = computeFare(distanceMeters, durationSeconds)`: the shared pure function, the same one `requestRide` uses. Formula (decided 2026-12-08, [[05-Code]]): `max(600, 250 + 120 × km + 30 × min)`, in integer USD cents.
+3. `fare.estimateCents = computeFare(distanceMeters, durationSeconds)`: the shared pure function, the same one `requestRide` uses. Formula (decided 2026-12-08, [05-Code](../../Architecture/05-Code.md)): `max(600, 250 + 120 × km + 30 × min)`, in integer USD cents.
 
 The polyline is Google's encoded polyline. The app decodes it to draw the route.
 
@@ -65,7 +65,7 @@ The polyline is Google's encoded polyline. The app decodes it to draw the route.
 
 ## Outcomes
 
-`200 { route, fare }` · `unauthenticated/not_signed_in` · `invalid-argument/validation_error` · `unavailable/routes_unavailable`. See [[Error_Envelope]].
+`200 { route, fare }` · `unauthenticated/not_signed_in` · `invalid-argument/validation_error` · `unavailable/routes_unavailable`. See [Error_Envelope](../Error_Envelope.md).
 
 ---
 
@@ -116,8 +116,8 @@ sequenceDiagram
 
 ## Related Notes
 
-- [[API_Endpoints/README|API Endpoints]]
-- [[Request_Ride]]
-- [[Refresh_Trip_Eta]]
-- [[External_Services]]
-- [[Error_Envelope]]
+- [API Endpoints](../README.md)
+- [Request_Ride](Request_Ride.md)
+- [Refresh_Trip_Eta](Refresh_Trip_Eta.md)
+- [External_Services](../../Tech_Stack/External_Services.md)
+- [Error_Envelope](../Error_Envelope.md)

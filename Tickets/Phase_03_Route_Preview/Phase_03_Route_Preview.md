@@ -9,7 +9,7 @@ tags: [tickets, phase-3, routes, fare, callable]
 
 **Goal: the rider taps a destination and sees the route drawn on the map with a distance, a time and a fare.** This phase also builds the shared logic and the callable scaffolding that every later endpoint reuses.
 
-*(planned)* · Tier: **Core** · Needs: [[Phase_02_Map_And_Location]] · Next: [[Phase_04_Trip_Lifecycle]]
+*(planned)* · Tier: **Core** · Needs: [Phase_02_Map_And_Location](../Phase_02_Map_And_Location/Phase_02_Map_And_Location.md) · Next: [Phase_04_Trip_Lifecycle](../Phase_04_Trip_Lifecycle/Phase_04_Trip_Lifecycle.md)
 
 ---
 
@@ -25,7 +25,7 @@ tags: [tickets, phase-3, routes, fare, callable]
 
 ### Shared logic (`src/lib`, pure TypeScript)
 - [ ] `tripStateMachine`: `TRIP_STATUSES`, `canTransition`, `nextActions`, with Jest tests.
-- [ ] `throttle`: `shouldSendLocation`, `shouldRefreshEta`, `distanceMeters`, with the test cases from [[Testing]].
+- [ ] `throttle`: `shouldSendLocation`, `shouldRefreshEta`, `distanceMeters`, with the test cases from [Testing](../../Tech_Stack/Testing.md).
 - [ ] `fare`: `computeFare` and `formatCents`, with tests for the minimum and rounding.
 - [ ] `apiTypes` and the zod schemas for request shapes.
 - [ ] The prebuild copy puts all of it in `functions/src/shared/`. *Done when a function imports `computeFare`.*
@@ -61,10 +61,10 @@ tags: [tickets, phase-3, routes, fare, callable]
 
 ## Docs To Follow
 
-- [[Get_Route]] · [[API_Conventions]] · [[Error_Envelope]]
-- [[05-Code]] (module signatures, fare formula, throttle rules)
-- [[04-Component-Functions]] · [[Trips_State_Machine]]
-- [[Config_And_Secrets]]
+- [Get_Route](../../API_Endpoints/Callable/Get_Route.md) · [API_Conventions](../../API_Endpoints/API_Conventions.md) · [Error_Envelope](../../API_Endpoints/Error_Envelope.md)
+- [05-Code](../../Architecture/05-Code.md) (module signatures, fare formula, throttle rules)
+- [04-Component-Functions](../../Architecture/04-Component-Functions.md) · [Trips_State_Machine](../../Database/Trips/Trips_State_Machine.md)
+- [Config_And_Secrets](../../Tech_Stack/Config_And_Secrets.md)
 
 ---
 
@@ -78,6 +78,6 @@ tags: [tickets, phase-3, routes, fare, callable]
 
 ## Related Notes
 
-- [[Tickets/README|Tickets]]
-- [[Phase_02_Map_And_Location]]
-- [[Phase_04_Trip_Lifecycle]]
+- [Tickets](../README.md)
+- [Phase_02_Map_And_Location](../Phase_02_Map_And_Location/Phase_02_Map_And_Location.md)
+- [Phase_04_Trip_Lifecycle](../Phase_04_Trip_Lifecycle/Phase_04_Trip_Lifecycle.md)

@@ -83,7 +83,7 @@ The driver app writes when **(at least 5 s *and* at least 20 m since the last wr
 | Distance since last write | ≥ 20 m | No movement writes while stopped at a light |
 | Heartbeat: time since last write | ≥ 30 s, even without moving | Keeps a parked online driver inside the 60 s offline rule. About 2 writes a minute while idle. |
 
-Result: about **240 writes per 20-minute trip instead of 1,200** (numbers from [[Database]]). The heartbeat guarantees at least 40 writes per 20 minutes, which is already covered by the moving estimate. An idle online driver costs about 120 writes an hour. The security rules add a server-side backstop (≥ 4 s) in case a client ignores the throttle; see [[Driver_Locations_Security_Rules]].
+Result: about **240 writes per 20-minute trip instead of 1,200** (numbers from [Database](../../Tech_Stack/Database.md)). The heartbeat guarantees at least 40 writes per 20 minutes, which is already covered by the moving estimate. An idle online driver costs about 120 writes an hour. The security rules add a server-side backstop (≥ 4 s) in case a client ignores the throttle; see [Driver_Locations_Security_Rules](Driver_Locations_Security_Rules.md).
 
 ---
 
@@ -136,17 +136,17 @@ All *(planned)*.
 
 - **Why not on the `users` doc?** Every location write would wake every listener of the user doc and push its other fields too. A separate doc isolates the high-frequency data.
 - **Why not on the `trips` doc?** Same reason, plus the trip has two listeners and rare changes; mixing in a write every 5 s would multiply reads on data that hasn't changed.
-- **Why overwrite instead of append?** The rider only needs the latest point. A full breadcrumb trail would be a write *and* storage per point. Keeping a trail (e.g. for disputes) is a **Known gap, to settle before a Play Store submission** (not built for the demo; see [[Database_Overview|Data Model]]).
+- **Why overwrite instead of append?** The rider only needs the latest point. A full breadcrumb trail would be a write *and* storage per point. Keeping a trail (e.g. for disputes) is a **Known gap, to settle before a Play Store submission** (not built for the demo; see [Data Model](../Database_Overview.md)).
 - **Stale drivers (decided 2026-12-08):** if the app is killed while online, `online` stays `true`. A driver whose `updatedAt` is more than **60 s** old is treated as offline. This is a read-side rule only, applied by the rider's screen and by the server-side accept check in `updateTripStatus`. There is no scheduled cleanup function.
-- **Realtime Database alternative:** bills by bandwidth rather than per write, so it is cheaper for very frequent pings (see [[Database]]).
+- **Realtime Database alternative:** bills by bandwidth rather than per write, so it is cheaper for very frequent pings (see [Database](../../Tech_Stack/Database.md)).
 
 ---
 
 ## Related Notes
 
-- [[Driver_Locations_Security_Rules]]
-- [[Driver_Locations_Queries_And_Indexes]]
-- [[Trips_Model]]
-- [[Users_Model]]
-- [[Database_Overview|Data Model]]
-- [[Database]]
+- [Driver_Locations_Security_Rules](Driver_Locations_Security_Rules.md)
+- [Driver_Locations_Queries_And_Indexes](Driver_Locations_Queries_And_Indexes.md)
+- [Trips_Model](../Trips/Trips_Model.md)
+- [Users_Model](../Users/Users_Model.md)
+- [Data Model](../Database_Overview.md)
+- [Database](../../Tech_Stack/Database.md)

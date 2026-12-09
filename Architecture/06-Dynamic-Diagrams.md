@@ -2,7 +2,7 @@
 
 > **Target architecture: not built yet (2026-12-08).**
 
-One trip from start to finish, across all the containers. Each flow links to the endpoint note that specifies the call in detail ([[API_Endpoints/README|API Endpoints]]); the statuses and their transitions are defined in [[Trips_State_Machine]].
+One trip from start to finish, across all the containers. Each flow links to the endpoint note that specifies the call in detail ([API Endpoints](../API_Endpoints/README.md)); the statuses and their transitions are defined in [Trips_State_Machine](../Database/Trips/Trips_State_Machine.md).
 
 ## 1. Request a Ride (and authorize the card)
 
@@ -58,7 +58,7 @@ sequenceDiagram
     end
 ```
 
-**Why the gate:** a driver never sees a ride that can't be paid for. A declined card cancels the trip right away: `stripeWebhook` runs the same transition code as the other functions. If the rider closes PaymentSheet, the app cancels with the normal rider cancel (`payment_cancelled`). If the app dies before either happens, `cancelStaleRequests` cancels it after 2 minutes (flow 5). `stripeWebhook` also re-writes `payment.status` as a backup to what the functions already wrote, and never moves it backwards. Detail: [[Get_Route]], [[Request_Ride]], [[Stripe_Webhook]].
+**Why the gate:** a driver never sees a ride that can't be paid for. A declined card cancels the trip right away: `stripeWebhook` runs the same transition code as the other functions. If the rider closes PaymentSheet, the app cancels with the normal rider cancel (`payment_cancelled`). If the app dies before either happens, `cancelStaleRequests` cancels it after 2 minutes (flow 5). `stripeWebhook` also re-writes `payment.status` as a backup to what the functions already wrote, and never moves it backwards. Detail: [Get_Route](../API_Endpoints/Callable/Get_Route.md), [Request_Ride](../API_Endpoints/Callable/Request_Ride.md), [Stripe_Webhook](../API_Endpoints/HTTPS/Stripe_Webhook.md).
 
 ## 2. Driver Accepts
 
@@ -88,7 +88,7 @@ sequenceDiagram
 
 **Check order** (every trip callable): auth → validation → trip exists → who (role / participant) → state → payment → external calls. The checks run before the Routes call so a rejected request costs nothing.
 
-**Two drivers tap Accept together:** the transaction re-reads the trip; the second sees `accepted` and gets `trip_already_accepted`. If the Routes API fails, the accept still succeeds with `etaSeconds: null`, and the next `refreshTripEta` fills it in. Detail: [[Update_Trip_Status]].
+**Two drivers tap Accept together:** the transaction re-reads the trip; the second sees `accepted` and gets `trip_already_accepted`. If the Routes API fails, the accept still succeeds with `etaSeconds: null`, and the next `refreshTripEta` fills it in. Detail: [Update_Trip_Status](../API_Endpoints/Callable/Update_Trip_Status.md).
 
 ## 3. Live Location and ETA (during the trip)
 
@@ -121,7 +121,7 @@ sequenceDiagram
     end
 ```
 
-**Two throttles, two costs:** location writes are Firestore writes (plus one read per listening rider); ETA refreshes are Routes API calls. Between refreshes, the rider's app counts the ETA down locally. If `etaSeconds` is null (Routes failed on accept or start), the driver app refreshes immediately. `refreshTripEta` returns `eta_not_available` when the driver's location is missing or older than 60 s. Detail: [[Refresh_Trip_Eta]], [[Client_Direct_Firestore]].
+**Two throttles, two costs:** location writes are Firestore writes (plus one read per listening rider); ETA refreshes are Routes API calls. Between refreshes, the rider's app counts the ETA down locally. If `etaSeconds` is null (Routes failed on accept or start), the driver app refreshes immediately. `refreshTripEta` returns `eta_not_available` when the driver's location is missing or older than 60 s. Detail: [Refresh_Trip_Eta](../API_Endpoints/Callable/Refresh_Trip_Eta.md), [Client_Direct_Firestore](../API_Endpoints/Client_Direct_Firestore.md).
 
 ## 4. Arrive, Start, Complete (and capture)
 
@@ -154,7 +154,7 @@ sequenceDiagram
     S->>Fn: webhook payment_intent.succeeded<br/>(new event id: recorded, same value written again)
 ```
 
-The trip screens hold the trip ID themselves, so clearing `activeTripId` never pulls the user off the final screen; the root layout uses `activeTripId` only at app start. Detail: [[Update_Trip_Status]], [[Complete_Trip]].
+The trip screens hold the trip ID themselves, so clearing `activeTripId` never pulls the user off the final screen; the root layout uses `activeTripId` only at app start. Detail: [Update_Trip_Status](../API_Endpoints/Callable/Update_Trip_Status.md), [Complete_Trip](../API_Endpoints/Callable/Complete_Trip.md).
 
 ## 5. Cancel (rider, driver, or nobody accepted)
 
@@ -190,7 +190,7 @@ sequenceDiagram
     DB-)RA: Cancelled
 ```
 
-Cancelling is allowed only from the statuses listed in [[Trips_State_Machine]]. A request expires **2 minutes after creation** (`requestExpiresAt`); authorizing the card does not reset the clock. A system cancel sets `cancelledBy: 'system'` with `no_driver` or `payment_not_authorized`. The trip is cancelled first; `payment.status` changes only after Stripe confirms the cancel. A declined card is cancelled by `stripeWebhook` (flow 1), not by this flow. Detail: [[Update_Trip_Status]], [[Cancel_Stale_Requests]].
+Cancelling is allowed only from the statuses listed in [Trips_State_Machine](../Database/Trips/Trips_State_Machine.md). A request expires **2 minutes after creation** (`requestExpiresAt`); authorizing the card does not reset the clock. A system cancel sets `cancelledBy: 'system'` with `no_driver` or `payment_not_authorized`. The trip is cancelled first; `payment.status` changes only after Stripe confirms the cancel. A declined card is cancelled by `stripeWebhook` (flow 1), not by this flow. Detail: [Update_Trip_Status](../API_Endpoints/Callable/Update_Trip_Status.md), [Cancel_Stale_Requests](../API_Endpoints/Scheduled/Cancel_Stale_Requests.md).
 
 ### Legend (all flows)
 
@@ -200,8 +200,8 @@ Cancelling is allowed only from the statuses listed in [[Trips_State_Machine]]. 
 
 ## Related Notes
 
-- [[04-Component-Functions]]
-- [[02-Container]]
-- [[Trips_State_Machine]]
-- [[API_Endpoints/README|API Endpoints]]
-- [[00-C4-Overview]]
+- [04-Component-Functions](04-Component-Functions.md)
+- [02-Container](02-Container.md)
+- [Trips_State_Machine](../Database/Trips/Trips_State_Machine.md)
+- [API Endpoints](../API_Endpoints/README.md)
+- [00-C4-Overview](00-C4-Overview.md)

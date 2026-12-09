@@ -42,6 +42,6 @@ Developer tools around the stack. Versions are from 2026-12-08.
 
 ## Related Notes
 
-- [[Tech_Stack/README|Tech Stack]]
-- [[Testing]]
-- [[Build_And_Release]]
+- [Tech Stack](README.md)
+- [Testing](Testing.md)
+- [Build_And_Release](Build_And_Release.md)

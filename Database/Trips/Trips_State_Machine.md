@@ -7,7 +7,7 @@ tags: [database, firestore, trips, state-machine]
 
 # Trips State Machine
 
-The legal values of `trips.status` and the only transitions allowed between them. Statuses confirmed 2026-12-08. The rules live in one pure TypeScript module, `src/lib/tripStateMachine.ts` (`canTransition(from, to)`). A prebuild script copies it to `functions/src/shared/`, so the app and the Cloud Functions run the same code. The Cloud Functions call it before every status write and which Jest tests directly (see [[Testing]]).
+The legal values of `trips.status` and the only transitions allowed between them. Statuses confirmed 2026-12-08. The rules live in one pure TypeScript module, `src/lib/tripStateMachine.ts` (`canTransition(from, to)`). A prebuild script copies it to `functions/src/shared/`, so the app and the Cloud Functions run the same code. The Cloud Functions call it before every status write and which Jest tests directly (see [Testing](../../Tech_Stack/Testing.md)).
 
 *(planned)*
 
@@ -91,7 +91,7 @@ export function canTransition(from: TripStatus, to: TripStatus): boolean {
 
 Who may trigger a transition (rider vs assigned driver vs any driver) is checked separately in the function, from the caller's uid and the trip's `riderId` / `driverId`.
 
-Tests (from [[Testing]]): `canTransition('searching', 'completed') === false`, `canTransition('in_progress', 'completed') === true`, plus every terminal state rejecting every target, and `in_progress → cancelled` being rejected.
+Tests (from [Testing](../../Tech_Stack/Testing.md)): `canTransition('searching', 'completed') === false`, `canTransition('in_progress', 'completed') === true`, plus every terminal state rejecting every target, and `in_progress → cancelled` being rejected.
 
 ---
 
@@ -100,15 +100,15 @@ Tests (from [[Testing]]): `canTransition('searching', 'completed') === false`, `
 - The client could send any status. The rules deny all client writes to `trips`, so the only path is a function that calls `canTransition`.
 - Status and money are handled by the same function: `completeTrip` commits `completed` and then captures; a cancel commits `cancelled` and then cancels the PaymentIntent. A Stripe call can't run inside a Firestore transaction (the transaction body may re-run), so the trip status is committed first and `payment.status` is written only after Stripe confirms. A retried call then fails with `illegal_transition` instead of charging twice.
 - `payment.status` only moves forward: `requires_payment_method` < `requires_capture` < `succeeded` / `canceled` / `failed`. The last three are terminal and none overwrites another. `stripeWebhook` writes the same value again as a backup and never moves it backwards.
-- Every transition writes a [[Status_History_Model|statusHistory]] entry in the same transaction, so the audit trail can't disagree with the trip.
+- Every transition writes a [statusHistory](Status_History/Status_History_Model.md) entry in the same transaction, so the audit trail can't disagree with the trip.
 
 ---
 
 ## Related Notes
 
-- [[Trips_Model]]
-- [[Trips_Security_Rules]]
-- [[Status_History_Model]]
-- [[Database_Overview|Data Model]]
-- [[Backend]]
-- [[Testing]]
+- [Trips_Model](Trips_Model.md)
+- [Trips_Security_Rules](Trips_Security_Rules.md)
+- [Status_History_Model](Status_History/Status_History_Model.md)
+- [Data Model](../Database_Overview.md)
+- [Backend](../../Tech_Stack/Backend.md)
+- [Testing](../../Tech_Stack/Testing.md)
