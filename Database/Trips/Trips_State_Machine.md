@@ -35,7 +35,8 @@ stateDiagram-v2
         requestExpiresAt = createdAt + 2 min.
     end note
     note right of completed
-        PaymentIntent captured for fare.finalCents.
+        PaymentIntent captured for fare.finalCents
+        (= estimateCents, upfront pricing).
     end note
 ```
 
@@ -59,7 +60,7 @@ There is no `expired` status: a request no driver accepts becomes `cancelled` wi
 | `searching` | `accepted` | any online driver with no `activeTripId`, and only if `payment.status == 'requires_capture'` | `updateTripStatus` | Set `driverId`, `driverName`, `acceptedAt`; set driver `users.activeTripId` and `driverLocations.activeTripId`; first ETA (same helper as `refreshTripEta`); history entry |
 | `accepted` | `arrived` | the assigned driver | `updateTripStatus` | `arrivedAt`, history entry |
 | `arrived` | `in_progress` | the assigned driver | `updateTripStatus` | `startedAt`, ETA switches to dropoff, history entry |
-| `in_progress` | `completed` | the assigned driver | `completeTrip` | `fare.finalCents`, capture PaymentIntent, `completedAt`, clear both `activeTripId`s, history entry |
+| `in_progress` | `completed` | the assigned driver | `completeTrip` | `fare.finalCents = estimateCents` (upfront pricing), capture PaymentIntent, `completedAt`, clear both `activeTripId`s, history entry |
 | `searching` | `cancelled` | the rider | `updateTripStatus` | `cancelledBy: 'rider'`, cancel PaymentIntent (releases the hold), clear rider `activeTripId`, history entry |
 | `searching` | `cancelled` | system, when `requestExpiresAt < now` | `cancelStaleRequests` (scheduled every minute) | `cancelledBy: 'system'`, `cancelReason: 'no_driver'` (or `'payment_not_authorized'` if the hold never went through), cancel PaymentIntent, clear rider `activeTripId`, history entry with `byUid: 'system'` |
 | `accepted` / `arrived` | `cancelled` | the rider or the assigned driver | `updateTripStatus` | `cancelledBy`, cancel PaymentIntent, clear both `activeTripId`s, history entry |

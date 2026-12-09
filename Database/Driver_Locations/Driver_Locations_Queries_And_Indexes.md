@@ -63,7 +63,7 @@ The `location` override turns off indexing on a GeoPoint that is never filtered 
 | Rider listener reads | 1,200 | ~240 or fewer |
 | Rules `get()` on the trip (read check) | Firestore bills a read for each document a rule `get()`s. Each rule evaluation can add one, so throttling cuts these too. Measure the real number before relying on it. | |
 
-Location is about **90% of a trip's Firestore operations**. That is why it's throttled on the client, backstopped in rules, and kept in its own small doc.
+Location is **over 80% of a trip's Firestore writes**. That is why it's throttled on the client, backstopped in rules, and kept in its own small doc.
 
 ---
 

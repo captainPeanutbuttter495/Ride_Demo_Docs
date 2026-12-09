@@ -158,13 +158,13 @@ The rule of thumb: **the client writes only what it alone knows** (its own role,
 |-----------|-------|-------|
 | Trip writes | ~6 | create, accepted, arrived, in_progress, completed, + payment status |
 | Status history writes | ~5 | one per transition |
-| ETA writes | ~20 | throttled (e.g. every 60 s *and* only after meaningful movement) |
+| ETA writes | ≤ 40 | `refreshTripEta`: client asks every 30 s *and* after 200 m; server minimum 20 s |
 | Driver location writes | **~240** (vs 1,200 unthrottled) | every 5 s *and* at least 20 m moved, see [[Database]] |
-| Rider listener reads | ~240 + ~30 | one read per location write, one per trip update |
-| Driver listener reads | ~30 | trip doc updates |
+| Rider listener reads | ~240 + ~47 | one read per location write, one per trip update |
+| Driver listener reads | ~47 | trip doc updates |
 | Stripe events | 1 to 3 | one write + one read each |
 
-So roughly **270 writes and 300 reads per trip** with throttling, against ~1,230 writes and ~1,260 reads without it. Location dominates, which is why throttling is the main cost lever.
+So roughly **290 writes and 340 reads per trip** with throttling, against ~1,250 writes and ~1,300 reads without it. Location dominates, which is why throttling is the main cost lever.
 
 ---
 
@@ -183,6 +183,7 @@ So roughly **270 writes and 300 reads per trip** with throttling, against ~1,230
 |----------|---------|------|
 | Trip statuses | `searching`, `accepted`, `arrived`, `in_progress`, `completed`, `cancelled`; no `expired` (timeouts are system cancels) | 2026-12-08 |
 | Who writes `etaSeconds` (decision #7) | A dedicated `refreshTripEta` callable. Only the assigned driver can call it, with a server-side minimum interval. `getRoute` stays a read-only preview. | 2026-12-08 |
+| Final fare | Upfront pricing: `finalCents = estimateCents`, so the capture never exceeds the hold | 2026-12-08 |
 | Unpaid requests | `payment.status` starts as `requires_payment_method`. Drivers see a `searching` trip only once it is `requires_capture`. | 2026-12-08 |
 
 ---
@@ -201,7 +202,7 @@ So roughly **270 writes and 300 reads per trip** with throttling, against ~1,230
 
 - "Why can't the app write trip status?" The rules deny every client write to `trips`. Status changes go through a function that checks the state machine and moves money in the same step.
 - "How do you stop two drivers accepting the same ride?" `updateTripStatus` runs in a Firestore transaction: it reads the trip, checks `status == 'searching'`, and writes `accepted` + `driverId`. The second driver's transaction retries, sees `accepted`, and fails.
-- "What does a trip cost you in Firestore?" About 270 writes with throttling, and location is ~90% of it.
+- "What does a trip cost you in Firestore?" About 290 writes with throttling, and location is over 80% of it.
 - "What happens if Stripe sends the same webhook twice?" `stripeEvents/{evt_id}` is created in a transaction; the second time it already exists and the event is skipped.
 
 ---

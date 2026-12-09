@@ -36,7 +36,7 @@ One document per ride request: the center of the data model. Both apps render th
 | `pickup` | `{ location: GeoPoint, address: string }` | yes | `requestRide` | Rider's position at request time |
 | `dropoff` | `{ location: GeoPoint, address: string }` | yes | `requestRide` | Tapped on the map |
 | `route` | `{ polyline: string, distanceMeters: number, durationSeconds: number }` | yes | `requestRide` | From the Routes API (pickup to dropoff). `polyline` is Google's encoded polyline. |
-| `fare` | `{ estimateCents: number, finalCents: number \| null, currency: 'usd' }` | yes | `requestRide`, `completeTrip` | Integer cents. Estimate from `route`; final computed at completion. |
+| `fare` | `{ estimateCents: number, finalCents: number \| null, currency: 'usd' }` | yes | `requestRide`, `completeTrip` | Integer cents. **Upfront pricing:** the estimate is computed from `route` at request, and `completeTrip` sets `finalCents = estimateCents`. The capture can never exceed the hold. |
 | `etaSeconds` | number \| null | yes | `refreshTripEta` (and on accept) | Driver to pickup while `accepted`, to dropoff while `in_progress`. Only the assigned driver can call `refreshTripEta`. The server enforces a minimum interval using `etaUpdatedAt`. |
 | `etaUpdatedAt` | timestamp \| null | yes | functions | Lets the app count down between refreshes |
 | `payment` | `{ paymentIntentId: string, status: PaymentStatus }` | yes | `requestRide`, `stripeWebhook`, `completeTrip`, cancels | `requires_payment_method` when created (the app hasn't confirmed the card yet). `requires_capture` once the hold is authorized (`amount_capturable_updated` webhook); **only then can drivers see the trip**. Then `succeeded`, `canceled` or `failed`. |
@@ -177,7 +177,7 @@ Some fields (names, milestone timestamps) are left out of the diagram for space;
 
 - **One doc per screen:** the rider trip screen needs the trip doc plus one `driverLocations` doc, nothing else. That's why addresses, names, route and fare are copied onto the trip.
 - **Hidden until paid:** a new trip is `searching` but invisible to drivers until Stripe confirms the hold (`payment.status` becomes `requires_capture`). No driver can accept a ride whose card never authorized.
-- **Price is fixed at request:** `fare.estimateCents` is computed on the server from the Routes API result. The client never sends a price.
+- **Price is fixed at request (upfront pricing):** `fare.estimateCents` is computed on the server from the Routes API result, and the final charge equals it. The client never sends a price. With manual capture you can't capture more than you authorized, so a metered fare would need a cap or a bigger hold.
 - **Why `requestExpiresAt` instead of computing `createdAt + 2 min` in the query:** Firestore queries compare a field to a value; they can't do arithmetic on fields.
 - Accepting a trip is a **transaction** (read status, check `searching`, write `accepted`), so two drivers can't both win.
 
