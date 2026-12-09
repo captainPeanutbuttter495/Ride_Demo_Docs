@@ -76,11 +76,11 @@ classDiagram
 
 | Function | Rule | Why |
 |----------|------|-----|
-| `shouldSendLocation` | at least **5 s** since the last write **and** at least **20 m** moved | About 240 writes per 20-min trip instead of 1,200. A stopped car writes nothing |
+| `shouldSendLocation` | (at least **5 s** **and** at least **20 m** moved) **or** at least **30 s** since the last write | About 240 writes per 20-min trip instead of 1,200. A parked online driver sends one heartbeat every 30 s |
 | `shouldRefreshEta` | at least **30 s** **and** at least **200 m** since the last refresh | Each refresh is a billed Routes API call. The server also enforces a 20 s minimum |
 | `distanceMeters` | Haversine distance between two coordinates | Pure math, easy to test with known city pairs |
 
-Using **and** rather than **or** is deliberate: time alone wastes writes while parked; distance alone floods writes at highway speed.
+Using **and** for the movement rule is deliberate: time alone wastes writes while parked; distance alone floods writes at highway speed. The 30 s **heartbeat** is the one exception (decided 2026-12-08): without it, a parked driver's location would look stale. A driver whose location is older than **60 s** counts as offline and can't accept.
 
 ### `fare` (decided 2026-12-08)
 

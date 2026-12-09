@@ -22,7 +22,7 @@ flowchart TD
             refreshTripEta["<b>refreshTripEta</b><br/>assigned driver only"]
             simulateDriver["<b>simulateDriver</b><br/><i>(later phase)</i><br/>rider-started demo driver"]
         end
-        stripeWebhook["<b>stripeWebhook</b><br/>onRequest, raw body"]
+        stripeWebhook["<b>stripeWebhook</b><br/>onRequest, raw body<br/>backup status writer, declines"]
         cancelStale["<b>cancelStaleRequests</b><br/>onSchedule, every minute"]
 
         subgraph shared_b ["Shared modules"]
@@ -70,6 +70,8 @@ flowchart TD
     cancelStale --> repo
     refreshTripEta --> repo
     stripeWebhook --> repo
+    stripeWebhook --> sm
+    stripeWebhook --> stripeC
 
     repo -->|"Admin SDK"| fs
     routesC --> routes
@@ -117,11 +119,11 @@ flowchart TD
 | Function | Trigger | Called by | Writes | Calls out to | Contract |
 |----------|---------|-----------|--------|--------------|----------|
 | `getRoute` | `onCall` | rider, driver | nothing | Routes API | [[Get_Route]] |
-| `requestRide` | `onCall` | rider | trip (`searching`, payment `requires_payment_method`), statusHistory, `users.activeTripId` | Routes API, Stripe (create, manual capture) | [[Request_Ride]] |
+| `requestRide` | `onCall` | rider | trip (`searching`, payment `requires_payment_method`) with doc ID = the app's `requestId`, so a retry returns the same trip; statusHistory, `users.activeTripId` | Routes API, Stripe (customer with key `customer-`+uid, PaymentIntent with manual capture) | [[Request_Ride]] |
 | `updateTripStatus` | `onCall` | driver; rider (cancel) | status, `driverId`, ETA (on accept and start), statusHistory, both `activeTripId`s | Routes API (ETA on accept and on start; transition still succeeds with `etaSeconds: null` if Routes fails), Stripe (cancel) | [[Update_Trip_Status]] |
 | `completeTrip` | `onCall` | assigned driver | `completed`, `fare.finalCents`, payment status, clears `activeTripId`s | Stripe (capture) | [[Complete_Trip]] |
 | `refreshTripEta` | `onCall` | assigned driver | `etaSeconds`, `etaUpdatedAt` (server minimum interval 20 s) | Routes API | [[Refresh_Trip_Eta]] |
-| `stripeWebhook` | `onRequest` | Stripe | `stripeEvents/{evt_id}`, `trips.payment.status` | — | [[Stripe_Webhook]] |
+| `stripeWebhook` | `onRequest` | Stripe | `stripeEvents/{evt_id}`; `trips.payment.status` as a **backup** (never moves backwards); on `payment_intent.payment_failed` for a `searching` trip: system cancel (`payment_not_authorized`), history, clears the rider's `activeTripId` | Stripe (cancel the PaymentIntent, declines only) | [[Stripe_Webhook]] |
 | `cancelStaleRequests` | `onSchedule` (every minute) | Cloud Scheduler | `cancelled` (`cancelledBy: 'system'`), statusHistory, clears `activeTripId` | Stripe (cancel) | [[Cancel_Stale_Requests]] |
 | `simulateDriver` *(later phase, #8)* | `onCall` | rider (demo toggle) | drives the trip: `driverLocations` and status changes with `isSimulated`, via Admin SDK and the shared transition code | Routes API | [[Simulate_Driver]] |
 
@@ -135,7 +137,7 @@ Shared rules every callable follows (auth check, zod validation, error envelope,
 | `tripStateMachine` | `canTransition(from, to)`; who may trigger it is checked separately in each function | Pure TS, the same logic the app uses to show buttons; unit tested. States: [[Trips_State_Machine]] |
 | `fare` | `computeFare(distanceMeters, durationSeconds)` | Pure TS; `getRoute` and `requestRide` must quote the same number (upfront pricing, #11). Formula in [[05-Code]] |
 | `routesClient` | Calls `computeRoutes` with a field mask | One place that holds the Routes key and the billing-sensitive field mask |
-| `stripeClient` | Create / capture / cancel with idempotency keys | Retries never double-charge |
+| `stripeClient` | Create / capture / cancel with idempotency keys (customer key `customer-`+uid) | Retries never double-charge. A function writes the new `payment.status` only **after** its Stripe call succeeds; if a cancel fails, the status stays as it was and cleanup is manual |
 | `tripRepo` | Firestore transactions that write the trip, its statusHistory entry and `activeTripId`s together | Status, audit trail and permissions never drift apart |
 
 ## Related Notes

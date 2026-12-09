@@ -126,14 +126,14 @@ flowchart TD
 | Driver screens | `app/(driver)/` | Home (online toggle, request card), Trip (route, Arrived / Start / Complete) | `driver`, `trip`, `map` |
 | Trip Complete | `app/trip-complete.tsx` | Fare summary and payment status for both roles | `payments`, `useTrip` |
 | `features/map` | `src/features/map` | `MapView`, user / driver markers, route polyline, recenter | `react-native-maps` |
-| `features/rider` | `src/features/rider` | Destination pick, `getRoute` preview, `requestRide` | `api.ts`, `payments` |
+| `features/rider` | `src/features/rider` | Destination pick, `getRoute` preview, `requestRide` (one `requestId` per tap, reused on retry) | `api.ts`, `payments` |
 | `features/driver` | `src/features/driver` | Online toggle, incoming requests list, accept, trip actions | `api.ts`, `locationStream.ts` |
 | `features/trip` | `src/features/trip` | Status banner per status, ETA countdown from `etaSeconds`, cancel | `useTrip`, `lib/tripStateMachine` |
 | `features/payments` | `src/features/payments` | PaymentSheet with the client secret, fare summary | Stripe RN SDK |
 | Hooks | `src/hooks` | Wrap listeners and device APIs: `useTrip`, `useDriverLocation`, `useCurrentLocation`, `useSession` | `firebase.ts`, `expo-location` |
 | `firebase.ts` | `src/services` | Initialise Auth (with AsyncStorage persistence) and Firestore once | Firebase JS SDK |
 | `api.ts` | `src/services` | One typed wrapper per callable; maps errors per [[Error_Envelope]] | `httpsCallable` |
-| `locationStream.ts` | `src/services` | `watchPositionAsync`, throttled position writes, triggers `refreshTripEta` on its own throttle | `lib/throttle` |
+| `locationStream.ts` | `src/services` | `watchPositionAsync`, throttled position writes plus a 30 s heartbeat while online, triggers `refreshTripEta` on its own throttle | `lib/throttle` |
 | `lib/` | `src/lib` | Pure logic: state machine, throttle, fare. Unit tested with Jest | nothing |
 | `config/` | `src/config` | Typed access to `EXPO_PUBLIC_*` values (Firebase config, Stripe publishable key) | — |
 

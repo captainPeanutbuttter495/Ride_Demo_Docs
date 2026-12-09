@@ -29,7 +29,8 @@ sequenceDiagram
     rect rgb(240, 240, 240)
     Note over RA,DB: Request: requestRide
     R->>RA: Request Ride
-    RA->>Fn: requestRide { pickup, dropoff }
+    RA->>Fn: requestRide { requestId, pickup, dropoff }
+    Note over Fn: requestId = trip doc ID:<br/>a retry returns the existing trip
     Fn->>S: create PaymentIntent (capture_method: manual)
     Fn->>DB: trip searching, payment requires_payment_method
     Fn-->>RA: tripId, fare, client secret
@@ -38,14 +39,21 @@ sequenceDiagram
     rect rgb(232, 240, 250)
     Note over RA,DA: Authorize, then the trip becomes visible
     RA->>S: PaymentSheet confirm (authorize only)
-    S->>Fn: webhook amount_capturable_updated
-    Fn->>DB: payment.status = requires_capture
-    DB-)DA: incoming request appears
-    DB-)RA: trip listener: Searching
+    alt card authorized
+        S->>Fn: webhook amount_capturable_updated
+        Fn->>DB: payment.status = requires_capture
+        DB-)DA: incoming request appears
+        DB-)RA: trip listener: Searching
+    else card declined (first decline)
+        S->>Fn: webhook payment_intent.payment_failed
+        Fn->>DB: cancelled (system, payment_not_authorized),<br/>history, clear rider's activeTripId
+        Fn->>S: cancel PaymentIntent
+        DB-)RA: Cancelled: card declined
+    end
     end
 ```
 
-**Why the gate:** a driver never sees a ride that can't be paid for. If the card is never authorized, `cancelStaleRequests` cancels the trip (flow 5). Detail: [[Get_Route]], [[Request_Ride]], [[Stripe_Webhook]].
+**Why the gate:** a driver never sees a ride that can't be paid for. A declined card cancels the trip right away: `stripeWebhook` runs the same transition code as the other functions. If the rider never finishes PaymentSheet, `cancelStaleRequests` cancels it after 2 minutes (flow 5). `stripeWebhook` also re-writes `payment.status` as a backup to what the functions already wrote, and never moves it backwards. Detail: [[Get_Route]], [[Request_Ride]], [[Stripe_Webhook]].
 
 ## 2. Driver Accepts
 
@@ -92,7 +100,7 @@ sequenceDiagram
     loop every GPS fix (foreground)
         GPS-->>DA: position
         rect rgb(232, 240, 250)
-        alt 5 s AND 20 m since last write
+        alt (5 s AND 20 m) OR 30 s since last write
             DA->>DB: driverLocations/{uid} (rules)
             DB-)RA: marker moves
         end
@@ -168,11 +176,16 @@ sequenceDiagram
         Fn->>DB: clear the rider's activeTripId only
     end
     Fn->>S: cancel PaymentIntent (releases the hold)
+    alt Stripe cancel succeeded
+        Fn->>DB: payment.status = canceled
+    else Stripe cancel failed
+        Note over Fn,DB: payment.status unchanged,<br/>cleanup is manual
+    end
     end
     DB-)RA: Cancelled
 ```
 
-Cancelling is allowed only from the statuses listed in [[Trips_State_Machine]]. A request expires **2 minutes after creation** (`requestExpiresAt`); authorizing the card does not reset the clock. A system cancel sets `cancelledBy: 'system'` with `no_driver` or `payment_not_authorized`. Detail: [[Update_Trip_Status]], [[Cancel_Stale_Requests]].
+Cancelling is allowed only from the statuses listed in [[Trips_State_Machine]]. A request expires **2 minutes after creation** (`requestExpiresAt`); authorizing the card does not reset the clock. A system cancel sets `cancelledBy: 'system'` with `no_driver` or `payment_not_authorized`. The trip is cancelled first; `payment.status` changes only after Stripe confirms the cancel. A declined card is cancelled by `stripeWebhook` (flow 1), not by this flow. Detail: [[Update_Trip_Status]], [[Cancel_Stale_Requests]].
 
 ### Legend (all flows)
 

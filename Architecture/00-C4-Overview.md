@@ -53,14 +53,14 @@ Every diagram starts with this init line:
 %%{init: {'theme': 'base', 'flowchart': {'useMaxWidth': true}, 'themeVariables': {'primaryColor': '#438DD5', 'primaryTextColor': '#fff', 'lineColor': '#666', 'fontSize': '14px'}}}%%
 ```
 
-| Element | Hex | Usage |
-|---------|-----|-------|
-| Users / Actors | `#08427B` | Rider, driver |
-| Main System | `#1168BD` | RideDemo as a whole |
-| Containers / Components | `#438DD5` | What I build |
-| External Systems | `#999` | Google, Stripe, Firebase-managed services |
-| Later phase | `#999` + `stroke-dasharray: 5 5` | Not in the core build: EAS/Play release, background location, simulated driver. Also dashed arrows `-.->` |
-| Boundaries | `#E8E8E8` | Subgraph background |
+| Element                 | Hex                              | Usage                                                                                                     |
+| ----------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Users / Actors          | `#08427B`                        | Rider, driver                                                                                             |
+| Main System             | `#1168BD`                        | RideDemo as a whole                                                                                       |
+| Containers / Components | `#438DD5`                        | What I build                                                                                              |
+| External Systems        | `#999`                           | Google, Stripe, Firebase-managed services                                                                 |
+| Later phase             | `#999` + `stroke-dasharray: 5 5` | Not in the core build: EAS/Play release, background location, simulated driver. Also dashed arrows `-.->` |
+| Boundaries              | `#E8E8E8`                        | Subgraph background                                                                                       |
 
 **How "planned" is shown.** Nothing is built yet, so drawing everything dashed would hide the meaning of the colors. Instead, every note carries the *not built yet* banner, the core design uses normal colors, and only later-phase pieces are gray and dashed. As pieces get built, the banner is updated note by note.
 
