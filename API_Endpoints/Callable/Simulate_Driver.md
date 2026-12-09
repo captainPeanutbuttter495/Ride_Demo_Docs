@@ -1,0 +1,96 @@
+---
+title: "simulateDriver"
+updated: 2026-12-08
+status: draft
+tags: [api, cloud-functions, callable, demo, open-decision]
+---
+
+# simulateDriver
+
+> ***(planned, open decision #8: callable vs scheduled).*** Recommendation: **callable**. A scheduled function runs at most once a minute, which is too slow to animate a car. Nothing here is decided.
+
+A demo driver for one-phone demos. It accepts a simulated trip and moves a fake driver along the route, writing `driverLocations` every ~5 s with the Admin SDK. The rider screen can't tell it from a real driver.
+
+---
+
+## Summary
+
+| | |
+|---|---|
+| Type | Callable (`onCall`), long timeout (e.g. 540 s; 2nd-gen callables allow up to 60 min) |
+| Called by | The rider (demo toggle), for their own trip with `isSimulated: true` |
+| Writes | `driverLocations/{simUid}` (with `isSimulated: true`), `users/{simUid}` (once), and trip transitions through the same internal code as [[Update_Trip_Status]] and [[Complete_Trip]] |
+| External | Routes API (driver → pickup leg); Stripe capture via the shared completion code |
+
+---
+
+## Request / Response
+
+```ts
+export interface SimulateDriverInput {
+  tripId: string;
+  speedFactor?: number;   // 1 = real time; e.g. 5 to finish a demo quickly. Max 10.
+}
+
+export interface SimulateDriverOutput {
+  tripId: string;
+  finalStatus: TripStatus;   // 'completed', or 'cancelled' if the rider cancelled mid-run
+}
+```
+
+---
+
+## Behavior (proposed)
+
+1. Caller must be the trip's `riderId`, the trip must be `isSimulated` and `searching`, and `payment.status == 'requires_capture'`.
+2. Ensure a simulated driver exists: `users/{simUid}` `{ role: 'driver', displayName: 'Demo Driver' }` and `driverLocations/{simUid}` `{ online: true, isSimulated: true }`. `simUid` is a fixed ID per rider, e.g. `sim_{riderUid}`.
+3. Accept through the shared transition code (same checks, history, `activeTripId`s), so the simulation exercises the real paths.
+4. Step along the polyline (driver start → pickup, then pickup → dropoff), writing `location`, `heading` and `speedMps` every ~5 s ÷ `speedFactor`. ETA updates use the same helper as [[Refresh_Trip_Eta]].
+5. At pickup: `arrived`, pause, then `in_progress`. At dropoff: completion (final fare + capture).
+6. Before each step, re-read the trip. If the rider cancelled, stop.
+
+If the function times out mid-ride, the trip is left as it is. The rider can cancel (before `in_progress`), or the next call resumes from the current status.
+
+---
+
+## Outcomes
+
+`200 { tripId, finalStatus }` · `unauthenticated/not_signed_in` · `invalid-argument/validation_error` · `not-found/trip_not_found` · `permission-denied/not_trip_participant` · `failed-precondition/illegal_transition` · `failed-precondition/payment_not_authorized`. See [[Error_Envelope]].
+
+---
+
+## Sequence
+
+```mermaid
+%%{init: {'theme': 'base', 'flowchart': {'useMaxWidth': true}, 'themeVariables': {'primaryColor': '#438DD5', 'primaryTextColor': '#fff', 'lineColor': '#666', 'fontSize': '14px'}}}%%
+sequenceDiagram
+    participant R as Rider app
+    participant Fn as simulateDriver
+    participant DB as Firestore
+    R->>Fn: { tripId, speedFactor }
+    Fn->>DB: accept as sim driver (shared transition code)
+    loop every ~5 s along the polyline
+        Fn->>DB: driverLocations/{simUid}.location
+        DB-)R: car marker moves
+    end
+    Fn->>DB: arrived → in_progress → completed (+ capture)
+    Fn-->>R: { finalStatus: 'completed' }
+```
+
+### Legend
+
+| Element | Meaning |
+|---------|---------|
+| Solid / dashed arrow | Call / response |
+| Open arrow | Realtime listener update |
+| `loop` | Position steps |
+
+---
+
+## Related Notes
+
+- [[API_Endpoints/README|API Endpoints]]
+- [[Update_Trip_Status]]
+- [[Complete_Trip]]
+- [[Driver_Locations_Model]]
+- [[Backend]]

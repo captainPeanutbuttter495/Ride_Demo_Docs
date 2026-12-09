@@ -1,0 +1,100 @@
+---
+title: "API Conventions"
+updated: 2026-12-08
+status: draft
+tags: [api, cloud-functions, conventions]
+---
+
+# API Conventions
+
+The rules every RideDemo Cloud Function follows: function types, auth, input shapes, transactions, idempotency and shared types. Each endpoint note assumes these and lists only what differs.
+
+*(planned)*
+
+---
+
+## Function Types
+
+| Type | Firebase API | Used for | Auth |
+|------|--------------|----------|------|
+| Callable | `onCall` (2nd gen) | Everything the app calls | Firebase ID token checked automatically; `request.auth.uid` is the caller |
+| HTTPS | `onRequest` | `stripeWebhook` only | No Firebase auth. The `Stripe-Signature` header is verified instead. |
+| Scheduled | `onSchedule` | `cancelStaleRequests` | No caller; runs as the service account |
+
+**Why callables, not REST routes:** the client SDK (`httpsCallable`) attaches the user's ID token, Firebase verifies it before the handler runs, and errors arrive as typed `FunctionsError`s. A REST route would need hand-written token checks, CORS and error parsing. There are no URLs, HTTP verbs or path params to design. The function name is the endpoint.
+
+---
+
+## The Shape of Every Callable
+
+```ts
+export const requestRide = onCall<RequestRideInput, Promise<RequestRideOutput>>(
+  { secrets: [ROUTES_API_KEY, STRIPE_SECRET_KEY], region: FUNCTIONS_REGION },
+  async (request) => {
+    const uid = requireAuth(request);             // → unauthenticated / not_signed_in
+    const input = parse(RequestRideSchema, request.data); // → invalid-argument / validation_error
+    // ... authorization checks, transaction, external calls
+    return { tripId, fare, paymentIntentClientSecret };
+  },
+);
+```
+
+1. **Authenticate:** `requireAuth()` throws `unauthenticated` if `request.auth` is missing. Sign-in is anonymous, so every installed app has a uid.
+2. **Validate:** parse `request.data` against a schema. Unknown fields are stripped. Library: **zod** *(open decision #9, needs the user's approval as a new package)*, with schemas shared with the app.
+3. **Authorize:** load `users/{uid}` and the trip, and check role and participation (`riderId` / `driverId`). Firestore rules don't apply to the Admin SDK, so **these checks are the only guard**.
+4. **Act:** state change in a Firestore transaction; external calls (Routes, Stripe) where the endpoint note says.
+5. **Return** a small typed object. The app gets the full trip from its realtime listener, not from the response.
+
+Errors always go through `fail()`; see [[Error_Envelope]].
+
+---
+
+## Rules
+
+| Rule | Why |
+|------|-----|
+| **The client never sends a price, a status it isn't allowed to set, a uid, or a role.** Identity comes from `request.auth.uid`; role from `users/{uid}`; `cancelledBy` from the caller's role. | Anything in `request.data` can be forged. |
+| **Locations in, GeoPoints stored.** Inputs use `{ lat, lng, address }`; the server converts to `{ location: GeoPoint, address }` ([[Trips_Model]] `Place`). | Plain JSON over the wire; GeoPoint is a Firestore type. |
+| **Money in integer cents**, `currency: 'usd'`. | Matches Stripe `amount`; no float rounding. |
+| **Server timestamps** (`FieldValue.serverTimestamp()`) for every time field. | Phone clocks are wrong. |
+| **Every status change is one transaction** that also writes a [[Status_History_Model\|statusHistory]] entry and the `activeTripId` pointers. | The trip, the pointers and the audit trail can't disagree. |
+| **External calls happen outside the transaction**, before it (Routes, create PaymentIntent) or after it commits (capture, cancel PaymentIntent). | Transactions can retry; a retried Stripe call would double-charge or double-cancel. Stripe calls also pass an `idempotencyKey` (e.g. `capture-{tripId}`). |
+| **Responses are small.** Screens render from the trip listener ([[Client_Direct_Firestore]]). | One source of truth; no stale response data. |
+| **Secrets via `defineSecret`**, listed per function in `secrets: [...]`. | A function only gets the secrets it declares ([[Config_And_Secrets]]). |
+
+---
+
+## Shared Types *(planned)*
+
+The request and response types live in one shared module (`lib/apiTypes.ts`) next to `TripStatus` and `canTransition`. The app imports the same types it passes to `httpsCallable<In, Out>()`.
+
+```ts
+export interface LatLngAddress { lat: number; lng: number; address: string }
+export interface Fare { estimateCents: number; finalCents: number | null; currency: 'usd' }
+export interface RouteSummary { polyline: string; distanceMeters: number; durationSeconds: number }
+```
+
+`TripStatus`, `PaymentStatus` and `TripDoc` come from [[Trips_Model]] and are **not redefined** here.
+
+---
+
+## Settings
+
+| Setting | Value | Status |
+|---------|-------|--------|
+| Region | Same region as the Firestore database, as one config value (`FUNCTIONS_REGION`); `us-central1` is the default | *(open decision #10)* |
+| App Check | Off for the demo; turn on before the Play Store release | *(open decision)* |
+| `minInstances` | 0 (scale to zero). Cold starts of ~1–2 s are acceptable for a demo. | *(planned)* |
+| Timeout | Default 60 s; `simulateDriver` longer (see [[Simulate_Driver]]) | *(planned)* |
+| Emulator | The app calls `connectFunctionsEmulator()` in dev; same code paths | *(planned)* |
+
+---
+
+## Related Notes
+
+- [[API_Endpoints/README|API Endpoints]]
+- [[Error_Envelope]]
+- [[Client_Direct_Firestore]]
+- [[Backend]]
+- [[Config_And_Secrets]]
+- [[Trips_Model]]
