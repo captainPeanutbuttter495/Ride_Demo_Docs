@@ -24,7 +24,7 @@ erDiagram
 
 ## Pure Logic Modules
 
-These live in `src/lib/` in the app, and the functions use the same logic. They have no React, Expo or Firebase imports, so plain Jest tests them ([[Testing]]).
+These live in `src/lib/` in the app; the functions use a generated copy in `functions/src/shared/` (see below). They have no React, Expo or Firebase imports, so plain Jest tests them ([[Testing]]).
 
 ```mermaid
 %%{init: {'theme': 'base', 'flowchart': {'useMaxWidth': true}, 'themeVariables': {'primaryColor': '#438DD5', 'primaryTextColor': '#fff', 'lineColor': '#666', 'fontSize': '14px'}}}%%
@@ -82,7 +82,7 @@ classDiagram
 
 Using **and** rather than **or** is deliberate: time alone wastes writes while parked; distance alone floods writes at highway speed.
 
-### `fare` *(proposed formula, to confirm)*
+### `fare` (decided 2026-12-08)
 
 ```
 estimateCents = max(MINIMUM, BASE + PER_KM × km + PER_MIN × minutes), rounded to whole cents
@@ -93,9 +93,17 @@ BASE = 250   PER_KM = 120   PER_MIN = 30   MINIMUM = 600   (all in cents, USD)
 - **Upfront pricing** (#11): `finalCents = estimateCents`, so the capture never exceeds the authorized hold.
 - Example: 8 km, 15 min → 250 + 960 + 450 = **1,660 cents ($16.60)**.
 
-### Sharing logic between the app and the functions *(open decision)*
+### Sharing logic between the app and the functions (decided 2026-12-08)
 
-`functions/` is a separate Node package, so it can't import `src/lib/` directly. The options are a small shared workspace package, or a build step that copies `src/lib/` into `functions/`. This needs a decision before the functions are scaffolded.
+`functions/` is a separate Node package, so it can't import the app's files directly. The shared code is one folder of pure TypeScript, **copied** into the functions package by a small prebuild script. There is no npm workspace.
+
+| | Path | Notes |
+|---|------|-------|
+| **Source (edit here)** | `src/lib/` (in the app) | The only copy anyone edits |
+| **Copy (generated)** | `functions/src/shared/` | Written by the prebuild script before `tsc` runs in `functions/`; functions import from here |
+| Not this | `functions/lib/` | That is the TypeScript **build output** of the functions package |
+
+Why a copy step rather than a workspace: a workspace changes how Metro (the app bundler) and the Firebase deploy resolve packages, which is setup I'd have to debug and explain. A copy keeps both packages standard. The tradeoff is that someone could edit the copy by mistake, so the copied files are generated and never edited by hand.
 
 ## Related Notes
 

@@ -183,6 +183,8 @@ None at the moment. Follow-up questions (stale online drivers, open-request priv
 | Geohash / nearby cars | *(later phase)*, out of scope for the demo. `geohash` is removed from the allowed keys in [[Driver_Locations_Security_Rules]]; the field, query and index are marked later phase. | 2026-12-08 |
 | Driver declines | Hide the request card locally. No field, no endpoint. | 2026-12-08 |
 | Request timeout | 2 minutes from creation (`requestExpiresAt = createdAt + 2 min`), not reset when the card is authorized. Known limitation in [[Trips_Model]]. | 2026-12-08 |
+| Fare formula | `max(600, 250 + 120 per km + 30 per minute)`, integer USD cents ([[05-Code]]) | 2026-12-08 |
+| Shared pure logic | `src/lib/` in the app (state machine, throttle, fare), copied to `functions/src/shared/` by a prebuild script; no npm workspace | 2026-12-08 |
 | Unpaid requests | `payment.status` starts as `requires_payment_method`. Drivers see a `searching` trip only once it is `requires_capture`. | 2026-12-08 |
 
 ---
