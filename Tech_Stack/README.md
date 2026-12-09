@@ -113,7 +113,7 @@ flowchart TD
 | 8 | `simulateDriver`: callable or scheduled? | **Callable** (started per trip) | It steps along the route every ~5 s; a scheduled function runs at most once a minute. |
 | 9 | Input validation library in Cloud Functions? | **zod** | Typed schemas, readable errors, and the app can reuse the same schemas. |
 | 10 | Cloud Functions region? | **Same region as the Firestore database** (set at project creation; `us-central1` is the default) | Cross-region calls add latency and network egress cost. |
-| 11 | Final fare: charge the upfront estimate, or recompute from actual distance and time? | **Upfront pricing** (final = estimate) | A manual capture can't exceed the authorized amount, so a higher metered fare would fail. Upfront pricing is also what riders see in major rideshare apps. See [[Complete_Trip]]. |
+| 11 | Final fare: charge the upfront estimate, or recompute from actual distance and time? | **Upfront pricing** (final = estimate) (**decided 2026-12-08**) | A manual capture can't exceed the authorized amount, so a higher metered fare would fail. Upfront pricing is also what riders see in major rideshare apps. See [[Complete_Trip]]. |
 
 Each answer becomes a note in `Decisions/` once that folder exists.
 
