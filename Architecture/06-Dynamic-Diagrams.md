@@ -61,10 +61,11 @@ sequenceDiagram
 
     D->>DA: Accept
     DA->>Fn: { tripId, to: accepted }
-    Fn->>G: ETA driver → pickup
+    Note over Fn: auth, validation, trip exists,<br/>who, state, payment
+    Fn->>G: ETA driver → pickup (null if Routes fails)
     rect rgb(232, 240, 250)
     Note over Fn,DB: One transaction
-    Fn->>DB: still searching + requires_capture?
+    Fn->>DB: re-check: still searching + requires_capture?
     Fn->>DB: accepted, driverId, etaSeconds,<br/>statusHistory, both activeTripIds
     end
     Fn-->>DA: ok
@@ -72,7 +73,9 @@ sequenceDiagram
     RA->>DB: start listening to driverLocations/{driverId}
 ```
 
-**Two drivers tap Accept together:** the transaction re-reads the trip; the second sees `accepted` and gets `trip_already_accepted`. Detail: [[Update_Trip_Status]].
+**Check order** (every trip callable): auth → validation → trip exists → who (role / participant) → state → payment → external calls. The checks run before the Routes call so a rejected request costs nothing.
+
+**Two drivers tap Accept together:** the transaction re-reads the trip; the second sees `accepted` and gets `trip_already_accepted`. If the Routes API fails, the accept still succeeds with `etaSeconds: null`, and the next `refreshTripEta` fills it in. Detail: [[Update_Trip_Status]].
 
 ## 3. Live Location and ETA (during the trip)
 
@@ -114,6 +117,7 @@ sequenceDiagram
 sequenceDiagram
     participant DA as Driver app
     participant Fn as Cloud Functions
+    participant G as Routes API
     participant DB as Firestore
     participant S as Stripe
     participant RA as Rider app
@@ -122,7 +126,8 @@ sequenceDiagram
     Fn->>DB: arrived + history
     DB-)RA: Driver arrived
     DA->>Fn: updateTripStatus { to: in_progress }
-    Fn->>DB: in_progress + history
+    Fn->>G: ETA → dropoff (null if Routes fails)
+    Fn->>DB: in_progress, etaSeconds + history
     DB-)RA: On trip (ETA to dropoff)
     rect rgb(232, 240, 250)
     Note over DA,S: completeTrip
@@ -133,7 +138,7 @@ sequenceDiagram
     Fn->>DB: payment.status = succeeded
     end
     DB-)RA: Trip Complete screen
-    S->>Fn: webhook payment_intent.succeeded (deduplicated)
+    S->>Fn: webhook payment_intent.succeeded<br/>(new event id: recorded, same value written again)
 ```
 
 Detail: [[Update_Trip_Status]], [[Complete_Trip]].
@@ -156,7 +161,12 @@ sequenceDiagram
         Fn->>DB: searching AND requestExpiresAt < now
     end
     rect rgb(232, 240, 250)
-    Fn->>DB: cancelled, cancelledBy, cancelReason,<br/>history, clear activeTripIds
+    Fn->>DB: cancelled, cancelledBy, cancelReason, history
+    alt cancelled by rider or driver
+        Fn->>DB: clear rider and driver activeTripIds
+    else timed out (still searching, no driver)
+        Fn->>DB: clear the rider's activeTripId only
+    end
     Fn->>S: cancel PaymentIntent (releases the hold)
     end
     DB-)RA: Cancelled

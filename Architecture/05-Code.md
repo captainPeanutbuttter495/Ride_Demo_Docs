@@ -31,11 +31,11 @@ These live in `src/lib/` in the app; the functions use a generated copy in `func
 classDiagram
     class tripStateMachine {
         +TRIP_STATUSES string[]
-        +canTransition(from, to, role) boolean
+        +canTransition(from, to) boolean
         +nextActions(status, role) Action[]
     }
     class throttle {
-        +shouldWriteLocation(last, next, nowMs) boolean
+        +shouldSendLocation(last, next, nowMs) boolean
         +shouldRefreshEta(last, next, nowMs) boolean
         +distanceMeters(a, b) number
     }
@@ -70,13 +70,13 @@ classDiagram
 ### `tripStateMachine`
 
 - The statuses and every allowed transition (including who may trigger it) are defined in [[Trips_State_Machine]].
-- `canTransition` is the server's gate in `updateTripStatus` and `completeTrip`. `nextActions` is how the app decides which buttons to show, so the UI and the server can never disagree.
+- `canTransition(from, to)` is the server's state gate in `updateTripStatus` and `completeTrip`. *Who* may trigger a transition (role, being the trip's rider or driver) is checked separately in each function, before the state check. `nextActions` is how the app decides which buttons to show, so the UI and the server can never disagree.
 
 ### `throttle`
 
 | Function | Rule | Why |
 |----------|------|-----|
-| `shouldWriteLocation` | at least **5 s** since the last write **and** at least **20 m** moved | About 240 writes per 20-min trip instead of 1,200. A stopped car writes nothing |
+| `shouldSendLocation` | at least **5 s** since the last write **and** at least **20 m** moved | About 240 writes per 20-min trip instead of 1,200. A stopped car writes nothing |
 | `shouldRefreshEta` | at least **30 s** **and** at least **200 m** since the last refresh | Each refresh is a billed Routes API call. The server also enforces a 20 s minimum |
 | `distanceMeters` | Haversine distance between two coordinates | Pure math, easy to test with known city pairs |
 

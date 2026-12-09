@@ -118,7 +118,7 @@ flowchart TD
 |----------|---------|-----------|--------|--------------|----------|
 | `getRoute` | `onCall` | rider, driver | nothing | Routes API | [[Get_Route]] |
 | `requestRide` | `onCall` | rider | trip (`searching`, payment `requires_payment_method`), statusHistory, `users.activeTripId` | Routes API, Stripe (create, manual capture) | [[Request_Ride]] |
-| `updateTripStatus` | `onCall` | driver; rider (cancel) | status, `driverId`, first ETA, statusHistory, both `activeTripId`s | Routes API (on accept), Stripe (cancel) | [[Update_Trip_Status]] |
+| `updateTripStatus` | `onCall` | driver; rider (cancel) | status, `driverId`, ETA (on accept and start), statusHistory, both `activeTripId`s | Routes API (ETA on accept and on start; transition still succeeds with `etaSeconds: null` if Routes fails), Stripe (cancel) | [[Update_Trip_Status]] |
 | `completeTrip` | `onCall` | assigned driver | `completed`, `fare.finalCents`, payment status, clears `activeTripId`s | Stripe (capture) | [[Complete_Trip]] |
 | `refreshTripEta` | `onCall` | assigned driver | `etaSeconds`, `etaUpdatedAt` (server minimum interval 20 s) | Routes API | [[Refresh_Trip_Eta]] |
 | `stripeWebhook` | `onRequest` | Stripe | `stripeEvents/{evt_id}`, `trips.payment.status` | — | [[Stripe_Webhook]] |
@@ -131,8 +131,8 @@ Shared rules every callable follows (auth check, zod validation, error envelope,
 
 | Module | Responsibility | Why it's separate |
 |--------|----------------|-------------------|
-| auth + validation | Reject unauthenticated calls; parse `request.data` with zod (#9) | Same first two steps in every callable |
-| `tripStateMachine` | `canTransition(from, to, role)` | Pure TS, the same logic the app uses to show buttons; unit tested. States: [[Trips_State_Machine]] |
+| auth + validation | Reject unauthenticated calls; parse `request.data` with zod (#9) | Same first two steps in every callable. Full check order: auth → validation → trip exists → who (role / participant) → state → payment → external calls |
+| `tripStateMachine` | `canTransition(from, to)`; who may trigger it is checked separately in each function | Pure TS, the same logic the app uses to show buttons; unit tested. States: [[Trips_State_Machine]] |
 | `fare` | `computeFare(distanceMeters, durationSeconds)` | Pure TS; `getRoute` and `requestRide` must quote the same number (upfront pricing, #11). Formula in [[05-Code]] |
 | `routesClient` | Calls `computeRoutes` with a field mask | One place that holds the Routes key and the billing-sensitive field mask |
 | `stripeClient` | Create / capture / cancel with idempotency keys | Retries never double-charge |
