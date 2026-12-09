@@ -33,7 +33,7 @@ sequenceDiagram
     Note over Fn: requestId = trip doc ID:<br/>a retry returns the existing trip
     Fn->>S: create PaymentIntent (capture_method: manual)
     Fn->>DB: trip searching, payment requires_payment_method
-    Fn-->>RA: tripId, fare, client secret
+    Fn-->>RA: tripId, status, fare, client secret<br/>(null on a retry of a finished trip)
     end
 
     rect rgb(232, 240, 250)
@@ -49,11 +49,16 @@ sequenceDiagram
         Fn->>DB: cancelled (system, payment_not_authorized),<br/>history, clear rider's activeTripId
         Fn->>S: cancel PaymentIntent
         DB-)RA: Cancelled: card declined
+    else rider closes PaymentSheet without paying
+        RA->>Fn: updateTripStatus { to: cancelled, reason: payment_cancelled }
+        Fn->>DB: cancelled, history, clear rider's activeTripId
+        Fn->>S: cancel PaymentIntent
+        DB-)RA: Cancelled
     end
     end
 ```
 
-**Why the gate:** a driver never sees a ride that can't be paid for. A declined card cancels the trip right away: `stripeWebhook` runs the same transition code as the other functions. If the rider never finishes PaymentSheet, `cancelStaleRequests` cancels it after 2 minutes (flow 5). `stripeWebhook` also re-writes `payment.status` as a backup to what the functions already wrote, and never moves it backwards. Detail: [[Get_Route]], [[Request_Ride]], [[Stripe_Webhook]].
+**Why the gate:** a driver never sees a ride that can't be paid for. A declined card cancels the trip right away: `stripeWebhook` runs the same transition code as the other functions. If the rider closes PaymentSheet, the app cancels with the normal rider cancel (`payment_cancelled`). If the app dies before either happens, `cancelStaleRequests` cancels it after 2 minutes (flow 5). `stripeWebhook` also re-writes `payment.status` as a backup to what the functions already wrote, and never moves it backwards. Detail: [[Get_Route]], [[Request_Ride]], [[Stripe_Webhook]].
 
 ## 2. Driver Accepts
 
@@ -106,7 +111,7 @@ sequenceDiagram
         end
         end
         rect rgb(240, 240, 240)
-        alt 30 s AND 200 m since last ETA
+        alt (30 s AND 200 m since last ETA) OR etaSeconds is null
             DA->>Fn: { tripId }
             Fn->>G: computeRoutes
             Fn->>DB: etaSeconds
@@ -116,7 +121,7 @@ sequenceDiagram
     end
 ```
 
-**Two throttles, two costs:** location writes are Firestore writes (plus one read per listening rider); ETA refreshes are Routes API calls. Between refreshes, the rider's app counts the ETA down locally. Detail: [[Refresh_Trip_Eta]], [[Client_Direct_Firestore]].
+**Two throttles, two costs:** location writes are Firestore writes (plus one read per listening rider); ETA refreshes are Routes API calls. Between refreshes, the rider's app counts the ETA down locally. If `etaSeconds` is null (Routes failed on accept or start), the driver app refreshes immediately. `refreshTripEta` returns `eta_not_available` when the driver's location is missing or older than 60 s. Detail: [[Refresh_Trip_Eta]], [[Client_Direct_Firestore]].
 
 ## 4. Arrive, Start, Complete (and capture)
 
@@ -145,11 +150,11 @@ sequenceDiagram
     S-->>Fn: succeeded
     Fn->>DB: payment.status = succeeded
     end
-    DB-)RA: Trip Complete screen
+    DB-)RA: trips/{tripId} listener: Trip Complete<br/>(the screen keeps its trip ID)
     S->>Fn: webhook payment_intent.succeeded<br/>(new event id: recorded, same value written again)
 ```
 
-Detail: [[Update_Trip_Status]], [[Complete_Trip]].
+The trip screens hold the trip ID themselves, so clearing `activeTripId` never pulls the user off the final screen; the root layout uses `activeTripId` only at app start. Detail: [[Update_Trip_Status]], [[Complete_Trip]].
 
 ## 5. Cancel (rider, driver, or nobody accepted)
 

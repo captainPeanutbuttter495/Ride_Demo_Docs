@@ -13,7 +13,7 @@ flowchart TD
 
     subgraph appb ["Mobile app (Expo_GPS)"]
         subgraph routes_b ["app/ (Expo Router: thin screens)"]
-            r_root["<b>_layout + Role Select</b><br/>sign in, pick role,<br/>route by users.activeTripId"]
+            r_root["<b>_layout + Role Select</b><br/>sign in, pick role,<br/>route by users.activeTripId<br/>(at app start only)"]
             r_perm["<b>Location Permission</b><br/>explain, handle denied"]
             r_rider["<b>(rider)/</b><br/>Rider Home · Rider Trip"]
             r_driver["<b>(driver)/</b><br/>Driver Home · Driver Trip"]
@@ -123,15 +123,15 @@ flowchart TD
 
 | Component | Folder | Responsibility | Depends on |
 |-----------|--------|----------------|------------|
-| Root layout + Role Select | `app/_layout.tsx`, `app/index.tsx` | Anonymous sign-in, create the user doc, pick a role, redirect by `users.activeTripId` | `useSession`, `firebase.ts` |
+| Root layout + Role Select | `app/_layout.tsx`, `app/index.tsx` | Anonymous sign-in, create the user doc, pick a role. Routes by `users.activeTripId` **at app start only**: when the server later clears the pointer, it must not pull the user off the trip screen | `useSession`, `firebase.ts` |
 | Location Permission | `app/permission.tsx` | Explain why, request foreground permission, show the denied state with a Settings link | `expo-location` |
 | Rider screens | `app/(rider)/` | Home (pick destination, preview, request), Trip (banner, driver marker, ETA, cancel) | `rider`, `trip`, `map`, `payments` |
 | Driver screens | `app/(driver)/` | Home (online toggle, request card), Trip (route, Arrived / Start / Complete) | `driver`, `trip`, `map` |
-| Trip Complete | `app/trip-complete.tsx` | Fare summary and payment status for both roles | `payments`, `useTrip` |
+| Trip Complete | `app/trip-complete.tsx` | Fare summary and payment status for both roles. Reads the trip by the ID the trip screen passed in, not via `activeTripId` (which is already cleared) | `payments`, `useTrip` |
 | `features/map` | `src/features/map` | `MapView`, user / driver markers, route polyline, recenter | `react-native-maps` |
-| `features/rider` | `src/features/rider` | Destination pick, `getRoute` preview, `requestRide` (one `requestId` per tap, reused on retry) | `api.ts`, `payments` |
+| `features/rider` | `src/features/rider` | Pickup and destination pick, with addresses from `expo-location` reverse geocoding on the device (falls back to the coordinates as text; no Geocoding API), `getRoute` preview, `requestRide` (one `requestId` per tap, reused on retry). If the rider closes PaymentSheet without paying, cancels with `payment_cancelled` | `api.ts`, `payments` |
 | `features/driver` | `src/features/driver` | Online toggle, incoming requests list, accept, trip actions | `api.ts`, `locationStream.ts` |
-| `features/trip` | `src/features/trip` | Status banner per status, ETA countdown from `etaSeconds`, cancel | `useTrip`, `lib/tripStateMachine` |
+| `features/trip` | `src/features/trip` | Holds the trip ID itself and listens to `trips/{tripId}` directly, so the final `completed` / `cancelled` state still shows after `activeTripId` clears (no `lastTripId` field). Status banner per status, ETA countdown from `etaSeconds`, cancel | `useTrip`, `lib/tripStateMachine` |
 | `features/payments` | `src/features/payments` | PaymentSheet with the client secret, fare summary | Stripe RN SDK |
 | Hooks | `src/hooks` | Wrap listeners and device APIs: `useTrip`, `useDriverLocation`, `useCurrentLocation`, `useSession` | `firebase.ts`, `expo-location` |
 | `firebase.ts` | `src/services` | Initialise Auth (with AsyncStorage persistence) and Firestore once | Firebase JS SDK |
