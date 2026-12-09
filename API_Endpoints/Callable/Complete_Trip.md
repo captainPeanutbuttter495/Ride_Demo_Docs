@@ -113,7 +113,7 @@ sequenceDiagram
 
 ```json
 { "tripId": "Tq7vB2nXc9" }
-→ { "tripId": "Tq7vB2nXc9", "finalCents": 1185, "paymentStatus": "succeeded" }
+→ { "tripId": "Tq7vB2nXc9", "finalCents": 1158, "paymentStatus": "succeeded" }
 ```
 
 ---

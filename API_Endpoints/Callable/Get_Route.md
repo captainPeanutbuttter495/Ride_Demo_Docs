@@ -57,7 +57,7 @@ export interface GetRouteOutput {
 
 1. `POST https://routes.googleapis.com/directions/v2:computeRoutes` with `travelMode: DRIVE` and field mask `routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline` ([[External_Services]]).
 2. No route returned, or the request fails → `routes_unavailable`.
-3. `fare.estimateCents = computeFare(distanceMeters, durationSeconds)`: the shared pure function (formula in `05-Code`, Architecture), the same one `requestRide` uses.
+3. `fare.estimateCents = computeFare(distanceMeters, durationSeconds)`: the shared pure function, the same one `requestRide` uses. Formula in [[05-Code]], *(proposed, to confirm)*: `max(600, 250 + 120 × km + 30 × min)` cents.
 
 The polyline is Google's encoded polyline. The app decodes it to draw the route.
 
@@ -102,7 +102,7 @@ sequenceDiagram
 { "origin": { "lat": 34.2410, "lng": -118.5290 }, "destination": { "lat": 34.2165, "lng": -118.5540 } }
 // response
 { "route": { "polyline": "a~l~Fjk~uOwHJy@P...", "distanceMeters": 4820, "durationSeconds": 660 },
-  "fare": { "estimateCents": 1185, "currency": "usd" } }
+  "fare": { "estimateCents": 1158, "currency": "usd" } }
 ```
 
 ---

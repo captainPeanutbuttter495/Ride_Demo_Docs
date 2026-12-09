@@ -140,5 +140,5 @@ The decision numbers follow the list in [[Tech_Stack/README|Tech Stack]].
 - [[Backend]]
 - [[Database_Overview|Data Model]]
 - [[Trips_State_Machine]]
-- [[Architecture/README|Architecture]]
+- [[Architecture/README|Architecture]] · [[04-Component-Functions]] · [[06-Dynamic-Diagrams]] · [[05-Code]]
 - [[External_Services]]

@@ -146,7 +146,7 @@ sequenceDiagram
 { "pickup":  { "lat": 34.2410, "lng": -118.5290, "address": "18111 Nordhoff St" },
   "dropoff": { "lat": 34.2165, "lng": -118.5540, "address": "Reseda Blvd & Vanowen St" } }
 // response
-{ "tripId": "Tq7vB2nXc9", "fare": { "estimateCents": 1185, "currency": "usd" },
+{ "tripId": "Tq7vB2nXc9", "fare": { "estimateCents": 1158, "currency": "usd" },
   "paymentIntentClientSecret": "pi_3Q1a2B3c4D_secret_xyz" }
 ```
 
