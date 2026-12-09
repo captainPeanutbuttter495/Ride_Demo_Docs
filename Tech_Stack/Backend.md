@@ -34,26 +34,22 @@ Everything else (live trip status, driver location) flows **directly between the
 
 ---
 
-## Endpoints (first draft, detailed in the architecture notes)
+## Endpoints (summary; full contracts in [[API_Endpoints/README|API Endpoints]])
 
 | Function | Type | Called by | Does |
 |----------|------|-----------|------|
-| `getRoute` | callable | rider app, driver app | Proxies Routes API `computeRoutes`; returns polyline, duration, distance; adds the fare estimate |
-| `requestRide` | callable | rider | Creates the trip (`searching`) and a PaymentIntent with `capture_method: manual` |
+| `getRoute` | callable | rider app, driver app | Read-only preview: proxies Routes API `computeRoutes`; returns polyline, duration, distance and the fare estimate. Writes nothing |
+| `requestRide` | callable | rider | Creates the trip (`searching`, `payment.status: 'requires_payment_method'`) and a PaymentIntent with `capture_method: manual`; returns its client secret |
 | `updateTripStatus` | callable | driver, rider (cancel) | Validates the transition with the shared state machine, then writes it |
 | `completeTrip` | callable | driver | Sets `completed`, computes the final fare, **captures** the PaymentIntent |
-| `stripeWebhook` | HTTPS | Stripe | Verifies the signature and records payment status on the trip |
+| `stripeWebhook` | HTTPS | Stripe | Verifies the signature, dedupes via `stripeEvents`, and records payment status. When the card is authorized it sets `payment.status: 'requires_capture'`, and only then do drivers see the `searching` trip |
+| `refreshTripEta` | callable | assigned driver (on its ETA throttle, e.g. 30 s *and* 200 m) | Checks the caller is the trip's driver, calls the Routes API, writes `trips.etaSeconds` |
 | `cancelStaleRequests` | scheduled (`onSchedule`, every minute) | Cloud Scheduler | Cancels `searching` trips no driver accepted in time (`cancelledBy: 'system'`, `cancelReason: 'no_driver'`) and cancels the PaymentIntent to release the hold |
 | `simulateDriver` *(planned)* | callable or scheduled | demo mode | Moves a fake driver along the route polyline |
 
-**Open decision: who writes `trips.etaSeconds`?**
+**Decided 2026-12-08: `refreshTripEta` writes `trips.etaSeconds`.** `getRoute` stays a read-only preview, because riders use it before a trip exists, and the ETA write gets its own check that only the assigned driver can trigger it. Rejected: having `getRoute` also write the ETA (a preview with side effects), and a Firestore trigger on every `driverLocations` write (a Routes API call per location ping).
 
-| Option | How |
-|--------|-----|
-| A. `getRoute` writes it | The driver app calls `getRoute` on its ETA throttle; when a `tripId` is passed, the function also saves the ETA on the trip |
-| B. A dedicated `refreshTripEta` callable *(recommended)* | The driver app calls it on its ETA throttle (e.g. every 30 s *and* 200 m moved). The function checks the caller is the trip's driver, calls the Routes API, and writes `etaSeconds` |
-
-Recommendation: **B**. `getRoute` stays a read-only preview (used before a trip exists) with no side effects, and the ETA write gets its own permission check: only the assigned driver may trigger it. A third option was rejected: a Firestore trigger on every `driverLocations` write would make a Routes API call per location ping unless it re-implemented the throttle on the server.
+**Payment gate (decided 2026-12-08):** a trip is created with `payment.status: 'requires_payment_method'`. Drivers only see it after the rider's card is authorized and `stripeWebhook` sets `'requires_capture'`, so no driver accepts a ride that can't be paid. Details: [[Trips_Model]].
 
 Trip statuses (confirmed 2026-12-08): `searching`, `accepted`, `arrived`, `in_progress`, `completed`, `cancelled`. There is no `expired` status: a timed-out request is `cancelled` by the system. Transitions: [[Trips_State_Machine]].
 
