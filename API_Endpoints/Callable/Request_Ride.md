@@ -60,7 +60,7 @@ The client sends **no price and no route**. Both are recomputed on the server.
 ## Validation
 
 - `requestId`: matches `^[A-Za-z0-9_-]{10,64}$`. That's safe as a Firestore doc ID (no `/`, not `.` or `..`, not `__x__`). The app generates a random 20-char ID, like Firestore's auto ID; a UUID also fits. Guessing another rider's ID gets only `request_id_taken`, never their trip.
-- Coordinates in range; `address` a non-empty string, ≤ 200 chars.
+- Coordinates in range; `address` a non-empty string, ≤ 200 chars. **Where it comes from** (decided 2026-12-08): the app reverse-geocodes on the device with `expo-location` (`reverseGeocodeAsync`: no new package, no API key). If no address is found, it sends the coordinates as text, e.g. `"34.2410, -118.5290"`. So the value is never empty, and the server stores it as given. It's display text only and is never geocoded again.
 - Pickup and dropoff more than ~20 m apart.
 
 ---
@@ -107,6 +107,8 @@ The client sends **no price and no route**. Both are recomputed on the server.
 **Unpaid trips are hidden from drivers** (decided 2026-12-08). The trip starts at `payment.status: 'requires_payment_method'`. The app confirms the card in PaymentSheet with `paymentIntentClientSecret`. Stripe then sends `payment_intent.amount_capturable_updated`, and [[Stripe_Webhook]] sets `requires_capture`. Only then does the trip match the drivers' query and rules (`status == 'searching' && payment.status == 'requires_capture'`). If the rider never confirms, [[Cancel_Stale_Requests]] cancels the trip at `requestExpiresAt` with `cancelReason: 'payment_not_authorized'`.
 
 **Declined card** (decided 2026-12-08): the trip is cancelled on the first decline. [[Stripe_Webhook]] handles `payment_intent.payment_failed` by setting `cancelled`, `cancelledBy: 'system'` and `cancelReason: 'payment_not_authorized'`. **What the rider app does:** its trip listener sees `cancelled` with `payment_not_authorized`, so it closes PaymentSheet and shows "Card declined". The rider starts a new request, which means a new tap with a **new `requestId`**. The old trip and its PaymentIntent are finished.
+
+**Rider closes PaymentSheet without paying** (decided 2026-12-08): the app cancels the request with the normal rider cancel, [[Update_Trip_Status]] `{ tripId, to: 'cancelled', reason: 'payment_cancelled' }` from `searching`. That releases nothing (no hold exists), closes the unconfirmed PaymentIntent and clears `activeTripId`. The rider starts again with a **new `requestId`**.
 
 ---
 

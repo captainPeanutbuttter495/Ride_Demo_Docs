@@ -45,6 +45,18 @@ export interface UpdateTripStatusOutput {
 
 `cancelledBy` is **never** an input. It comes from the caller's role on the trip.
 
+**`cancelReason` values in use:**
+
+| Value | Set by |
+|-------|--------|
+| `rider_cancelled` | Default for a rider cancel |
+| `driver_cancelled` | Default for a driver cancel |
+| `payment_cancelled` | The rider app, when the rider closes PaymentSheet without paying ([[Request_Ride]]) |
+| `payment_not_authorized` | System: a declined card ([[Stripe_Webhook]]) or a card never confirmed ([[Cancel_Stale_Requests]]) |
+| `no_driver` | System: no driver accepted in time ([[Cancel_Stale_Requests]]) |
+
+The app may send other free text as `reason`, but it uses these values.
+
 ## Validation
 
 - `tripId`: non-empty string, ≤ 128 chars (Firestore doc ID).

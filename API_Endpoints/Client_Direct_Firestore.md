@@ -30,7 +30,7 @@ The part of the API that isn't a Cloud Function. The app reads and writes these 
 | # | Who | Screen | Query | Lifetime | Index |
 |---|-----|--------|-------|----------|-------|
 | 1 | Both | Root layout | `onSnapshot(doc('users', uid))` for `role` + `activeTripId` → route to the right screen | App session | none |
-| 2 | Both | Trip screens | `onSnapshot(doc('trips', activeTripId))` | While `activeTripId` is set | none |
+| 2 | Both | Trip screens, including the end-of-trip summary | `onSnapshot(doc('trips', tripId))`, where `tripId` is the ID the screen was opened with | Attached by trip ID while the trip screen is open. Detached when the user leaves the summary. It keeps showing the final state after `completeTrip` or a cancel clears `activeTripId` (decided 2026-12-08). `users.activeTripId` is used only for routing at app start and for "is there an active trip?". There is no `lastTripId` field. | none |
 | 3 | Driver | Driver Home: incoming requests | `where('status','==','searching')`, `where('payment.status','==','requires_capture')`, `orderBy('createdAt','asc')`, `limit(10)` | While online with no active trip | composite A |
 | 4 | Rider | Rider Trip: car marker | `onSnapshot(doc('driverLocations', trip.driverId))` | From `accepted`; **detach** at `completed` / `cancelled` (rules deny the read once `activeTripId` clears) | none |
 | 5 | Rider / driver | Trip history *(planned)* | `where('riderId' \| 'driverId','==',uid)`, `orderBy('createdAt','desc')`, `limit(20)` | One-time `getDocs` | composites B, C |
