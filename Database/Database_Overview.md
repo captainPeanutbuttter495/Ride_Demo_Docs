@@ -46,7 +46,7 @@ erDiagram
         map route "polyline, distanceMeters, durationSeconds"
         map fare "estimateCents, finalCents, currency"
         number etaSeconds "throttled refresh"
-        map payment "paymentIntentId, status"
+        map payment "paymentIntentId, status (requires_payment_method first)"
         string cancelledBy "rider | driver | system | null"
         string cancelReason "e.g. no_driver"
         boolean isSimulated "demo driver"
@@ -127,9 +127,9 @@ The rule of thumb: **the client writes only what it alone knows** (its own role,
 | `trips.driverId` + `accepted` | functions | `updateTripStatus` | Transaction stops two drivers accepting the same trip |
 | `arrived`, `in_progress`, rider/driver cancel | functions | `updateTripStatus` | Only legal transitions ([[Trips_State_Machine]]) |
 | `completed`, `fare.finalCents`, capture | functions | `completeTrip` | Moves money |
-| System cancel (`no_driver`) | functions | `cancelStaleRequests` (scheduled, every minute) | No user is present to do it |
-| `trips.etaSeconds` | functions | *(open decision #7)*: a dedicated `refreshTripEta` callable (recommended in [[Backend]]) or `getRoute` | Routes API key is server-only |
-| `trips.payment.status` | functions | `stripeWebhook`, `completeTrip` | Comes from Stripe |
+| System cancel (`no_driver`, `payment_not_authorized`) | functions | `cancelStaleRequests` (scheduled, every minute) | No user is present to do it |
+| `trips.etaSeconds`, `etaUpdatedAt` | functions | `refreshTripEta` (only the assigned driver may call it; server-side minimum interval), plus the first ETA on accept | Routes API key is server-only. `getRoute` stays a read-only preview. |
+| `trips.payment.status` | functions | `requestRide` (`requires_payment_method`), `stripeWebhook` (`requires_capture` and later), `completeTrip`, cancels | Comes from Stripe. Drivers see a trip only once it is `requires_capture`. |
 | `statusHistory/*` | functions | same transaction as each status change | Audit trail must be trustworthy |
 | `driverLocations/{uid}` position fields | client (driver) | — | High-frequency; a function hop would add latency and cost |
 | `driverLocations.activeTripId` | functions | `updateTripStatus`, `completeTrip`, `cancelStaleRequests` | Drives the rider's read permission |
@@ -175,8 +175,15 @@ So roughly **270 writes and 300 reads per trip** with throttling, against ~1,230
 | Who may read `driverLocations` | Only the rider on the active trip, or any signed-in rider (to show nearby cars) | Active-trip rider only. Location is personal data: it shows up on the Play Store **Data safety** form, and a friend will be testing as a real second user. |
 | Geohash for "drivers near me" | Add `geohash` now or later | Later: the demo has one (simulated) driver at a time. |
 | Driver declines | Record declines on the trip, or hide the card locally | Hide locally (no field). Revisit if we add driver matching. |
-| Who writes `etaSeconds` | A dedicated `refreshTripEta` callable that only the assigned driver can trigger, or `getRoute` with a side effect | Leaning `refreshTripEta`, so `getRoute` stays a read-only preview. Open decision #7 in [[Tech_Stack/README\|Tech Stack]]. |
 | Request timeout | 2 minutes (`requestExpiresAt = createdAt + 2 min`) | 2 min for the demo. |
+
+### Decided
+
+| Decision | Outcome | Date |
+|----------|---------|------|
+| Trip statuses | `searching`, `accepted`, `arrived`, `in_progress`, `completed`, `cancelled`; no `expired` (timeouts are system cancels) | 2026-12-08 |
+| Who writes `etaSeconds` (decision #7) | A dedicated `refreshTripEta` callable. Only the assigned driver can call it, with a server-side minimum interval. `getRoute` stays a read-only preview. | 2026-12-08 |
+| Unpaid requests | `payment.status` starts as `requires_payment_method`. Drivers see a `searching` trip only once it is `requires_capture`. | 2026-12-08 |
 
 ---
 

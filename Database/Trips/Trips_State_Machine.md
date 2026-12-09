@@ -23,13 +23,15 @@ stateDiagram-v2
     accepted --> arrived: updateTripStatus (driver at pickup)
     arrived --> in_progress: updateTripStatus (driver starts trip)
     in_progress --> completed: completeTrip (driver)
-    searching --> cancelled: rider cancels, or cancelStaleRequests (no_driver)
+    searching --> cancelled: rider cancels, or cancelStaleRequests (no_driver / payment_not_authorized)
     accepted --> cancelled: rider or driver cancels
     arrived --> cancelled: rider or driver cancels
     completed --> [*]
     cancelled --> [*]
     note right of searching
-        PaymentIntent authorized (manual capture).
+        PaymentIntent created (manual capture).
+        Hidden from drivers until the hold is
+        authorized (payment requires_capture).
         requestExpiresAt = createdAt + 2 min.
     end note
     note right of completed
@@ -53,13 +55,13 @@ There is no `expired` status: a request no driver accepts becomes `cancelled` wi
 
 | From | To | Who may trigger | Function | Side effects (same transaction) |
 |------|----|-----------------|----------|---------------------------------|
-| *(none)* | `searching` | rider with no `activeTripId` | `requestRide` | Create trip, PaymentIntent (`capture_method: manual`), `payment.status = requires_capture`, set rider `activeTripId`, `requestExpiresAt`, history entry |
-| `searching` | `accepted` | any driver with no `activeTripId` | `updateTripStatus` | Set `driverId`, `driverName`, `acceptedAt`; set driver `users.activeTripId` and `driverLocations.activeTripId`; first ETA; history entry |
+| *(none)* | `searching` | rider with no `activeTripId` | `requestRide` | Create trip, PaymentIntent (`capture_method: manual`, `metadata.tripId`), `payment.status = requires_payment_method`, set rider `activeTripId`, `requestExpiresAt`, history entry. The app then confirms the card with the client secret, and `stripeWebhook` sets `requires_capture`, which makes the trip visible to drivers. |
+| `searching` | `accepted` | any online driver with no `activeTripId`, and only if `payment.status == 'requires_capture'` | `updateTripStatus` | Set `driverId`, `driverName`, `acceptedAt`; set driver `users.activeTripId` and `driverLocations.activeTripId`; first ETA (same helper as `refreshTripEta`); history entry |
 | `accepted` | `arrived` | the assigned driver | `updateTripStatus` | `arrivedAt`, history entry |
 | `arrived` | `in_progress` | the assigned driver | `updateTripStatus` | `startedAt`, ETA switches to dropoff, history entry |
 | `in_progress` | `completed` | the assigned driver | `completeTrip` | `fare.finalCents`, capture PaymentIntent, `completedAt`, clear both `activeTripId`s, history entry |
 | `searching` | `cancelled` | the rider | `updateTripStatus` | `cancelledBy: 'rider'`, cancel PaymentIntent (releases the hold), clear rider `activeTripId`, history entry |
-| `searching` | `cancelled` | system, when `requestExpiresAt < now` | `cancelStaleRequests` (scheduled every minute) | `cancelledBy: 'system'`, `cancelReason: 'no_driver'`, cancel PaymentIntent, clear rider `activeTripId`, history entry with `byUid: 'system'` |
+| `searching` | `cancelled` | system, when `requestExpiresAt < now` | `cancelStaleRequests` (scheduled every minute) | `cancelledBy: 'system'`, `cancelReason: 'no_driver'` (or `'payment_not_authorized'` if the hold never went through), cancel PaymentIntent, clear rider `activeTripId`, history entry with `byUid: 'system'` |
 | `accepted` / `arrived` | `cancelled` | the rider or the assigned driver | `updateTripStatus` | `cancelledBy`, cancel PaymentIntent, clear both `activeTripId`s, history entry |
 
 Everything not in this table is rejected with `failed-precondition`, e.g. `searching → completed` or anything out of `completed` / `cancelled`.

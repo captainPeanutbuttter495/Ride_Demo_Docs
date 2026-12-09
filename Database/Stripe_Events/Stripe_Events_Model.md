@@ -28,7 +28,7 @@ One document per Stripe webhook event that `stripeWebhook` has processed. Its on
 
 | Field | Type | Required | Written by | Notes |
 |-------|------|----------|------------|-------|
-| `type` | string | yes | `stripeWebhook` | e.g. `payment_intent.amount_capturable_updated`, `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.canceled` |
+| `type` | string | yes | `stripeWebhook` | `payment_intent.amount_capturable_updated` → trip `payment.status = requires_capture` (the trip becomes visible to drivers); `payment_intent.succeeded` → `succeeded`; `payment_intent.payment_failed` → `failed`; `payment_intent.canceled` → `canceled` |
 | `paymentIntentId` | string | yes | `stripeWebhook` | `pi_...` |
 | `tripId` | string (FK `trips`) \| null | yes | `stripeWebhook` | From the PaymentIntent's `metadata.tripId`, set by `requestRide`. `null` if missing (logged, not applied). |
 | `livemode` | boolean | yes | `stripeWebhook` | Always `false` in this project (test mode). A `true` value is rejected. |

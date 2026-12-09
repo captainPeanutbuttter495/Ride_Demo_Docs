@@ -37,11 +37,11 @@ One document per ride request: the center of the data model. Both apps render th
 | `dropoff` | `{ location: GeoPoint, address: string }` | yes | `requestRide` | Tapped on the map |
 | `route` | `{ polyline: string, distanceMeters: number, durationSeconds: number }` | yes | `requestRide` | From the Routes API (pickup to dropoff). `polyline` is Google's encoded polyline. |
 | `fare` | `{ estimateCents: number, finalCents: number \| null, currency: 'usd' }` | yes | `requestRide`, `completeTrip` | Integer cents. Estimate from `route`; final computed at completion. |
-| `etaSeconds` | number \| null | yes | functions (throttled) | Driver to pickup while `accepted`, to dropoff while `in_progress` |
+| `etaSeconds` | number \| null | yes | `refreshTripEta` (and on accept) | Driver to pickup while `accepted`, to dropoff while `in_progress`. Only the assigned driver can call `refreshTripEta`. The server enforces a minimum interval using `etaUpdatedAt`. |
 | `etaUpdatedAt` | timestamp \| null | yes | functions | Lets the app count down between refreshes |
-| `payment` | `{ paymentIntentId: string, status: PaymentStatus }` | yes | `requestRide`, `completeTrip`, `stripeWebhook`, cancels | `requires_capture` after the hold, `succeeded`, `canceled`, `failed` |
+| `payment` | `{ paymentIntentId: string, status: PaymentStatus }` | yes | `requestRide`, `stripeWebhook`, `completeTrip`, cancels | `requires_payment_method` when created (the app hasn't confirmed the card yet). `requires_capture` once the hold is authorized (`amount_capturable_updated` webhook); **only then can drivers see the trip**. Then `succeeded`, `canceled` or `failed`. |
 | `cancelledBy` | `'rider' \| 'driver' \| 'system'` \| null | yes | cancel paths | `system` = `cancelStaleRequests` |
-| `cancelReason` | string \| null | yes | cancel paths | e.g. `no_driver`, `rider_cancelled` |
+| `cancelReason` | string \| null | yes | cancel paths | e.g. `no_driver`, `payment_not_authorized`, `rider_cancelled` |
 | `isSimulated` | boolean | yes | `requestRide` | `true` when the demo driver (`simulateDriver` *(planned)*) serves it |
 | `requestExpiresAt` | timestamp | yes | `requestRide` | `createdAt + 2 min`. `cancelStaleRequests` cancels `searching` trips past it. |
 | `createdAt` | timestamp | yes | `requestRide` | Server timestamp |
@@ -52,7 +52,8 @@ One document per ride request: the center of the data model. Both apps render th
 export type TripStatus =
   | 'searching' | 'accepted' | 'arrived' | 'in_progress' | 'completed' | 'cancelled';
 
-export type PaymentStatus = 'requires_capture' | 'succeeded' | 'canceled' | 'failed';
+export type PaymentStatus =
+  | 'requires_payment_method' | 'requires_capture' | 'succeeded' | 'canceled' | 'failed';
 
 export interface Place { location: GeoPoint; address: string; }
 
@@ -166,7 +167,7 @@ Some fields (names, milestone timestamps) are left out of the diagram for space;
 |-------|------|-------|
 | The rider (`riderId`) | yes | **no**: calls `requestRide`, `updateTripStatus` (cancel) |
 | The assigned driver (`driverId`) | yes | **no**: calls `updateTripStatus`, `completeTrip` |
-| Any driver | only while `status == 'searching'` | no |
+| Any driver | only while `status == 'searching'` **and** `payment.status == 'requires_capture'` | no |
 | Everyone else | no | no |
 | Cloud Functions | yes | yes (Admin SDK) |
 
@@ -175,6 +176,7 @@ Some fields (names, milestone timestamps) are left out of the diagram for space;
 ## Talking Points
 
 - **One doc per screen:** the rider trip screen needs the trip doc plus one `driverLocations` doc, nothing else. That's why addresses, names, route and fare are copied onto the trip.
+- **Hidden until paid:** a new trip is `searching` but invisible to drivers until Stripe confirms the hold (`payment.status` becomes `requires_capture`). No driver can accept a ride whose card never authorized.
 - **Price is fixed at request:** `fare.estimateCents` is computed on the server from the Routes API result. The client never sends a price.
 - **Why `requestExpiresAt` instead of computing `createdAt + 2 min` in the query:** Firestore queries compare a field to a value; they can't do arithmetic on fields.
 - Accepting a trip is a **transaction** (read status, check `searching`, write `accepted`), so two drivers can't both win.

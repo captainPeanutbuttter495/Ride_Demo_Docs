@@ -26,7 +26,9 @@ match /trips/{tripId} {
   allow get, list: if signedIn()
     && (isRider()
         || isDriver()
-        || (resource.data.status == 'searching' && hasDriverRole()));
+        || (resource.data.status == 'searching'
+            && resource.data.payment.status == 'requires_capture'
+            && hasDriverRole()));
 
   allow create, update, delete: if false;   // Cloud Functions only
 }
@@ -42,7 +44,7 @@ match /trips/{tripId} {
 |------|-----|
 | `isRider()` | The rider sees their own trip, at every status, including history. |
 | `isDriver()` | The assigned driver sees the trip from `accepted` on. |
-| `status == 'searching' && hasDriverRole()` | Drivers need to see open requests to accept one. Once accepted, the trip disappears for other drivers. |
+| `status == 'searching' && payment.status == 'requires_capture' && hasDriverRole()` | Drivers need to see open requests to accept one, but only once the card hold is authorized. Once accepted, the trip disappears for other drivers. |
 | `get(... users/uid)` | Reads the caller's user doc to check the role. It **costs one read per evaluation**, cached within the same request. |
 | `allow create, update, delete: if false` | Status, fare and payment must not be client-writable. Functions bypass this. |
 
@@ -50,7 +52,7 @@ match /trips/{tripId} {
 
 For a **list** query, Firestore checks that the *query itself* can only return allowed docs; it does not filter results. So:
 
-- The driver's request list must query `where('status', '==', 'searching')`. A query without that filter is rejected, even if every matching doc happens to be `searching`.
+- The driver's request list must query `where('status', '==', 'searching')` **and** `where('payment.status', '==', 'requires_capture')`. A query missing either filter is rejected, even if every matching doc happens to qualify.
 - The rider's history must query `where('riderId', '==', uid)`, and the driver's `where('driverId', '==', uid)`.
 
 See [[Trips_Queries_And_Indexes]].
@@ -67,11 +69,13 @@ Any driver can read an open request: pickup and dropoff addresses, the rider's d
 |---|------|----------|
 | 1 | Rider reads own trip (any status) | allowed |
 | 2 | Another rider reads it | denied |
-| 3 | Driver (role `driver`) reads a `searching` trip | allowed |
+| 3 | Driver (role `driver`) reads a `searching` trip with payment `requires_capture` | allowed |
 | 4 | Rider-role user reads a `searching` trip they didn't create | denied |
 | 5 | Driver reads an `accepted` trip assigned to someone else | denied |
 | 6 | Assigned driver reads it after accept | allowed |
-| 7 | Driver lists `where status == 'searching'` | allowed |
+| 7 | Driver lists `where status == 'searching'` and `payment.status == 'requires_capture'` | allowed |
+| 7b | Driver lists `where status == 'searching'` only | denied |
+| 7c | Driver reads a `searching` trip whose payment is `requires_payment_method` | denied |
 | 8 | Driver lists all trips with no filter | denied |
 | 9 | Rider lists `where riderId == ownUid` | allowed |
 | 10 | Rider updates `status` on own trip | denied |

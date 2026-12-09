@@ -18,7 +18,7 @@ Every query against `trips`, who runs it, and the composite indexes they need. F
 | # | Who | Screen / function | Query | Index |
 |---|-----|-------------------|-------|-------|
 | 1 | Rider, driver | Trip screens | `onSnapshot(doc(db, 'trips', activeTripId))` | none (doc get) |
-| 2 | Driver | Driver Home: incoming requests | `where('status', '==', 'searching')`, `orderBy('createdAt', 'asc')`, `limit(10)` | **composite A** |
+| 2 | Driver | Driver Home: incoming requests | `where('status', '==', 'searching')`, `where('payment.status', '==', 'requires_capture')`, `orderBy('createdAt', 'asc')`, `limit(10)` | **composite A** |
 | 3 | Rider | Trip history *(planned)* | `where('riderId', '==', uid)`, `orderBy('createdAt', 'desc')`, `limit(20)` | **composite B** |
 | 4 | Driver | Trip history *(planned)* | `where('driverId', '==', uid)`, `orderBy('createdAt', 'desc')`, `limit(20)` | **composite C** |
 | 5 | `cancelStaleRequests` | scheduled, every minute | `where('status', '==', 'searching')`, `where('requestExpiresAt', '<', now)` | **composite D** |
@@ -38,6 +38,7 @@ Query 2 is a listener: the request card appears the moment a rider requests. Que
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "payment.status", "order": "ASCENDING" },
         { "fieldPath": "createdAt", "order": "ASCENDING" }
       ]
     },
@@ -78,7 +79,7 @@ Query 2 is a listener: the request card appears the moment a rider requests. Que
 
 | Index | Serves | Note |
 |-------|--------|------|
-| A `status, createdAt` | Query 2 | Oldest request first |
+| A `status, payment.status, createdAt` | Query 2 | Oldest paid request first |
 | B `riderId, createdAt desc` | Query 3 | |
 | C `driverId, createdAt desc` | Query 4 | |
 | D `status, requestExpiresAt` | Query 5 | Equality on `status`, range on `requestExpiresAt` |
@@ -92,7 +93,7 @@ If an index is missing, the emulator and the SDK return an error with a link tha
 
 | Operation | Count |
 |-----------|-------|
-| Writes to the trip doc | ~6 status/payment writes + ~20 ETA writes (throttled) |
+| Writes to the trip doc | ~7 status/payment writes + ~20 ETA writes from `refreshTripEta` (throttled) |
 | Rider listener reads | one per trip write, ~26 |
 | Assigned driver listener reads | ~26 |
 | Other online drivers | one read when a request appears, one when it leaves the `searching` result set |
