@@ -128,7 +128,7 @@ The rule of thumb: **the client writes only what it alone knows** (its own role,
 | `arrived`, `in_progress`, rider/driver cancel | functions | `updateTripStatus` | Only legal transitions ([[Trips_State_Machine]]) |
 | `completed`, `fare.finalCents`, capture | functions | `completeTrip` | Moves money |
 | System cancel (`no_driver`) | functions | `cancelStaleRequests` (scheduled, every minute) | No user is present to do it |
-| `trips.etaSeconds` | functions | `getRoute` *(open decision: or a separate ETA refresh)* | Routes API key is server-only |
+| `trips.etaSeconds` | functions | *(open decision #7)*: a dedicated `refreshTripEta` callable (recommended in [[Backend]]) or `getRoute` | Routes API key is server-only |
 | `trips.payment.status` | functions | `stripeWebhook`, `completeTrip` | Comes from Stripe |
 | `statusHistory/*` | functions | same transaction as each status change | Audit trail must be trustworthy |
 | `driverLocations/{uid}` position fields | client (driver) | — | High-frequency; a function hop would add latency and cost |
@@ -175,7 +175,7 @@ So roughly **270 writes and 300 reads per trip** with throttling, against ~1,230
 | Who may read `driverLocations` | Only the rider on the active trip, or any signed-in rider (to show nearby cars) | Active-trip rider only. Location is personal data: it shows up on the Play Store **Data safety** form, and a friend will be testing as a real second user. |
 | Geohash for "drivers near me" | Add `geohash` now or later | Later: the demo has one (simulated) driver at a time. |
 | Driver declines | Record declines on the trip, or hide the card locally | Hide locally (no field). Revisit if we add driver matching. |
-| Who writes `etaSeconds` | `getRoute` when the driver app asks, or a dedicated `refreshEta` function | Undecided. Both go through the backend. |
+| Who writes `etaSeconds` | A dedicated `refreshTripEta` callable that only the assigned driver can trigger, or `getRoute` with a side effect | Leaning `refreshTripEta`, so `getRoute` stays a read-only preview. Open decision #7 in [[Tech_Stack/README\|Tech Stack]]. |
 | Request timeout | 2 minutes (`requestExpiresAt = createdAt + 2 min`) | 2 min for the demo. |
 
 ---
