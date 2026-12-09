@@ -32,7 +32,7 @@ An append-only **audit trail** of every status change on a trip, stored as a sub
 | `to` | `TripStatus` | yes | functions | The new status |
 | `byUid` | string | yes | functions | Caller's uid, or `'system'` for `cancelStaleRequests` and for `stripeWebhook` cancelling a declined card |
 | `byRole` | `'rider' \| 'driver' \| 'system'` | yes | functions | |
-| `reason` | string \| null | yes | functions | e.g. `no_driver`, `rider_cancelled` |
+| `reason` | string \| null | yes | functions | e.g. `no_driver`, `payment_not_authorized`, `rider_cancelled`, `payment_cancelled` |
 | `at` | timestamp | yes | functions | Server timestamp |
 
 ```ts

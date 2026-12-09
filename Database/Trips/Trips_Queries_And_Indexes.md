@@ -17,7 +17,7 @@ Every query against `trips`, who runs it, and the composite indexes they need. F
 
 | # | Who | Screen / function | Query | Index |
 |---|-----|-------------------|-------|-------|
-| 1 | Rider, driver | Trip screens | `onSnapshot(doc(db, 'trips', activeTripId))` | none (doc get) |
+| 1 | Rider, driver | Trip screens and Trip Complete | `onSnapshot(doc(db, 'trips', tripId))`, kept open while the trip screen is open, including after `completed` / `cancelled` when `users.activeTripId` is already `null` (the rules still let the rider and assigned driver read a finished trip; no `lastTripId` field) | none (doc get) |
 | 2 | Driver | Driver Home: incoming requests | `where('status', '==', 'searching')`, `where('payment.status', '==', 'requires_capture')`, `orderBy('createdAt', 'asc')`, `limit(10)` | **composite A** |
 | 3 | Rider | Trip history *(planned)* | `where('riderId', '==', uid)`, `orderBy('createdAt', 'desc')`, `limit(20)` | **composite B** |
 | 4 | Driver | Trip history *(planned)* | `where('driverId', '==', uid)`, `orderBy('createdAt', 'desc')`, `limit(20)` | **composite C** |
