@@ -42,7 +42,7 @@ One document per ride request: the center of the data model. Both apps render th
 | `payment` | `{ paymentIntentId: string, status: PaymentStatus }` | yes | `requestRide`, `stripeWebhook`, `completeTrip`, cancels | `requires_payment_method` when created (the app hasn't confirmed the card yet). `requires_capture` once the hold is authorized (`amount_capturable_updated` webhook); **only then can drivers see the trip**. Then `succeeded`, `canceled` or `failed`. |
 | `cancelledBy` | `'rider' \| 'driver' \| 'system'` \| null | yes | cancel paths | `system` = `cancelStaleRequests` |
 | `cancelReason` | string \| null | yes | cancel paths | e.g. `no_driver`, `payment_not_authorized`, `rider_cancelled` |
-| `isSimulated` | boolean | yes | `requestRide` | `true` when the demo driver (`simulateDriver` *(planned)*) serves it |
+| `isSimulated` | boolean | yes | `requestRide` | `true` when the demo driver (`simulateDriver`, a rider-started callable, *(later phase)*) serves it. `false` until that phase ships. |
 | `requestExpiresAt` | timestamp | yes | `requestRide` | `createdAt + 2 min`. `cancelStaleRequests` cancels `searching` trips past it. |
 | `createdAt` | timestamp | yes | `requestRide` | Server timestamp |
 | `acceptedAt`, `arrivedAt`, `startedAt`, `completedAt`, `cancelledAt` | timestamp \| null | yes | the function doing that transition | One per milestone, for the receipt and analytics |

@@ -35,7 +35,7 @@ One document per driver holding their **latest** GPS position. The driver app ov
 | `accuracyM` | number \| null | yes | driver | GPS accuracy radius. Points worse than ~50 m are dropped before writing. |
 | `geohash` | string | no | driver | *(planned)*, for "drivers near me" with `geofire-common` |
 | `activeTripId` | string \| null | yes | functions only | Set on accept, cleared on complete/cancel. **Decides who may read this doc.** |
-| `isSimulated` | boolean | yes | functions only | `true` for the demo driver moved by `simulateDriver` *(planned)* |
+| `isSimulated` | boolean | yes | functions only | `true` for the demo driver moved by `simulateDriver` *(later phase)* |
 | `updatedAt` | timestamp | yes | driver | Server timestamp. Riders show "last updated Xs ago"; also the rules throttle backstop. |
 
 ```ts
@@ -127,7 +127,7 @@ All *(planned)*.
 | The driver (own doc) | yes | position fields, `online`, `updatedAt` |
 | The rider on the driver's active trip | yes | no |
 | Other riders, other drivers | no | no |
-| Cloud Functions | yes | `activeTripId`, `isSimulated`, and the simulated driver's position |
+| Cloud Functions | yes | `activeTripId`, `isSimulated`, and the simulated driver's position *(later phase)* |
 
 ---
 

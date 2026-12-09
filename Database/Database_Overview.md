@@ -173,7 +173,7 @@ So roughly **290 writes and 340 reads per trip** with throttling, against ~1,250
 | Decision | Options | Leaning |
 |----------|---------|---------|
 | Who may read `driverLocations` | Only the rider on the active trip, or any signed-in rider (to show nearby cars) | Active-trip rider only. Location is personal data: it shows up on the Play Store **Data safety** form, and a friend will be testing as a real second user. |
-| Geohash for "drivers near me" | Add `geohash` now or later | Later: the demo has one (simulated) driver at a time. |
+| Geohash for "drivers near me" | Add `geohash` now or later | Later: the demo has one driver at a time (a real second user, or the later-phase simulated driver). |
 | Driver declines | Record declines on the trip, or hide the card locally | Hide locally (no field). Revisit if we add driver matching. |
 | Request timeout | 2 minutes (`requestExpiresAt = createdAt + 2 min`) | 2 min for the demo. |
 
