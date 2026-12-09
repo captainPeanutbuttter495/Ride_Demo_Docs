@@ -51,6 +51,12 @@ This vault lives **outside the code repo** (`C:\Users\mbg91918\RideDemo-Docs`) s
 - [[Database_Overview|Data Model overview]]: in progress (`Database/`, one subfolder per collection)
 - [[Trips_State_Machine]]: trip statuses and allowed transitions
 
+### API Endpoints
+
+- [[API_Endpoints/README|API Endpoints]]: contract for every Cloud Function
+- [[Error_Envelope]]: the error shape every function returns
+- [[Client_Direct_Firestore]]: what the app reads and writes in Firestore directly, without a function
+
 ### Coming next
 
 - `Tickets/`, `Decisions/`, `Daily_Log/`, glossary, interview talking points

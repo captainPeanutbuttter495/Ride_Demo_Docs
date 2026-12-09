@@ -34,18 +34,20 @@ Everything else (live trip status, driver location) flows **directly between the
 
 ---
 
-## Endpoints (summary; full contracts in [[API_Endpoints/README|API Endpoints]])
+## Endpoints (summary)
 
-| Function | Type | Called by | Does |
-|----------|------|-----------|------|
-| `getRoute` | callable | rider app, driver app | Read-only preview: proxies Routes API `computeRoutes`; returns polyline, duration, distance and the fare estimate. Writes nothing |
-| `requestRide` | callable | rider | Creates the trip (`searching`, `payment.status: 'requires_payment_method'`) and a PaymentIntent with `capture_method: manual`; returns its client secret |
-| `updateTripStatus` | callable | driver, rider (cancel) | Validates the transition with the shared state machine, then writes it |
-| `completeTrip` | callable | driver | Sets `completed`, computes the final fare, **captures** the PaymentIntent |
-| `stripeWebhook` | HTTPS | Stripe | Verifies the signature, dedupes via `stripeEvents`, and records payment status. When the card is authorized it sets `payment.status: 'requires_capture'`, and only then do drivers see the `searching` trip |
-| `refreshTripEta` | callable | assigned driver (on its ETA throttle, e.g. 30 s *and* 200 m) | Checks the caller is the trip's driver, calls the Routes API, writes `trips.etaSeconds` |
-| `cancelStaleRequests` | scheduled (`onSchedule`, every minute) | Cloud Scheduler | Cancels `searching` trips no driver accepted in time (`cancelledBy: 'system'`, `cancelReason: 'no_driver'`) and cancels the PaymentIntent to release the hold |
-| `simulateDriver` *(planned)* | callable or scheduled | demo mode | Moves a fake driver along the route polyline |
+Full contracts (inputs, outputs, errors, auth checks) live in [[API_Endpoints/README|API Endpoints]]. This is the one-line version.
+
+| Function | Type | Purpose | Contract |
+|----------|------|---------|----------|
+| `getRoute` | callable | Route preview + fare estimate (writes nothing) | [[Get_Route]] |
+| `requestRide` | callable | Create the trip and an authorize-only PaymentIntent | [[Request_Ride]] |
+| `refreshTripEta` | callable | Assigned driver refreshes `trips.etaSeconds` | [[Refresh_Trip_Eta]] |
+| `updateTripStatus` | callable | Legal status transitions only | [[Update_Trip_Status]] |
+| `completeTrip` | callable | Complete the trip and capture the payment | [[Complete_Trip]] |
+| `stripeWebhook` | HTTPS | Signed Stripe events → payment status | [[Stripe_Webhook]] |
+| `cancelStaleRequests` | scheduled | Cancel requests no driver accepted | [[Cancel_Stale_Requests]] |
+| `simulateDriver` *(planned)* | callable *(open decision)* | Fake driver for solo demos | [[Simulate_Driver]] |
 
 **Decided 2026-12-08: `refreshTripEta` writes `trips.etaSeconds`.** `getRoute` stays a read-only preview, because riders use it before a trip exists, and the ETA write gets its own check that only the assigned driver can trigger it. Rejected: having `getRoute` also write the ETA (a preview with side effects), and a Firestore trigger on every `driverLocations` write (a Routes API call per location ping).
 
@@ -71,3 +73,4 @@ Callable functions (`onCall`) receive the caller's verified Firebase Auth contex
 - [[Database]]
 - [[External_Services]]
 - [[Config_And_Secrets]]
+- [[API_Endpoints/README|API Endpoints]]
