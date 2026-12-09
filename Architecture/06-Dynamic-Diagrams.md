@@ -1,0 +1,179 @@
+# C4 Model - Dynamic Diagrams
+
+> **Target architecture: not built yet (2026-12-08).**
+
+One trip from start to finish, across all the containers. Each flow links to the endpoint note that specifies the call in detail ([[API_Endpoints/README|API Endpoints]]); the statuses and their transitions are defined in [[Trips_State_Machine]].
+
+## 1. Request a Ride (and authorize the card)
+
+```mermaid
+%%{init: {'theme': 'base', 'flowchart': {'useMaxWidth': true}, 'themeVariables': {'primaryColor': '#438DD5', 'primaryTextColor': '#fff', 'lineColor': '#666', 'fontSize': '14px'}}}%%
+sequenceDiagram
+    actor R as Rider
+    participant RA as Rider app
+    participant Fn as Cloud Functions
+    participant G as Routes API
+    participant S as Stripe
+    participant DB as Firestore
+    participant DA as Driver app
+
+    rect rgb(232, 240, 250)
+    Note over RA,G: Preview: getRoute (no writes)
+    R->>RA: tap destination
+    RA->>Fn: getRoute { pickup, dropoff }
+    Fn->>G: computeRoutes
+    G-->>Fn: polyline, distance, duration
+    Fn-->>RA: route + fare estimate
+    end
+
+    rect rgb(240, 240, 240)
+    Note over RA,DB: Request: requestRide
+    R->>RA: Request Ride
+    RA->>Fn: requestRide { pickup, dropoff }
+    Fn->>S: create PaymentIntent (capture_method: manual)
+    Fn->>DB: trip searching, payment requires_payment_method
+    Fn-->>RA: tripId, fare, client secret
+    end
+
+    rect rgb(232, 240, 250)
+    Note over RA,DA: Authorize, then the trip becomes visible
+    RA->>S: PaymentSheet confirm (authorize only)
+    S->>Fn: webhook amount_capturable_updated
+    Fn->>DB: payment.status = requires_capture
+    DB-)DA: incoming request appears
+    DB-)RA: trip listener: Searching
+    end
+```
+
+**Why the gate:** a driver never sees a ride that can't be paid for. If the card is never authorized, `cancelStaleRequests` cancels the trip (flow 5). Detail: [[Get_Route]], [[Request_Ride]], [[Stripe_Webhook]].
+
+## 2. Driver Accepts
+
+```mermaid
+%%{init: {'theme': 'base', 'flowchart': {'useMaxWidth': true}, 'themeVariables': {'primaryColor': '#438DD5', 'primaryTextColor': '#fff', 'lineColor': '#666', 'fontSize': '14px'}}}%%
+sequenceDiagram
+    actor D as Driver
+    participant DA as Driver app
+    participant Fn as updateTripStatus
+    participant G as Routes API
+    participant DB as Firestore
+    participant RA as Rider app
+
+    D->>DA: Accept
+    DA->>Fn: { tripId, to: accepted }
+    Fn->>G: ETA driver → pickup
+    rect rgb(232, 240, 250)
+    Note over Fn,DB: One transaction
+    Fn->>DB: still searching + requires_capture?
+    Fn->>DB: accepted, driverId, etaSeconds,<br/>statusHistory, both activeTripIds
+    end
+    Fn-->>DA: ok
+    DB-)RA: Driver assigned + first ETA
+    RA->>DB: start listening to driverLocations/{driverId}
+```
+
+**Two drivers tap Accept together:** the transaction re-reads the trip; the second sees `accepted` and gets `trip_already_accepted`. Detail: [[Update_Trip_Status]].
+
+## 3. Live Location and ETA (during the trip)
+
+```mermaid
+%%{init: {'theme': 'base', 'flowchart': {'useMaxWidth': true}, 'themeVariables': {'primaryColor': '#438DD5', 'primaryTextColor': '#fff', 'lineColor': '#666', 'fontSize': '14px'}}}%%
+sequenceDiagram
+    participant GPS as expo-location
+    participant DA as Driver app
+    participant DB as Firestore
+    participant Fn as refreshTripEta
+    participant G as Routes API
+    participant RA as Rider app
+
+    loop every GPS fix (foreground)
+        GPS-->>DA: position
+        rect rgb(232, 240, 250)
+        alt 5 s AND 20 m since last write
+            DA->>DB: driverLocations/{uid} (rules)
+            DB-)RA: marker moves
+        end
+        end
+        rect rgb(240, 240, 240)
+        alt 30 s AND 200 m since last ETA
+            DA->>Fn: { tripId }
+            Fn->>G: computeRoutes
+            Fn->>DB: etaSeconds
+            DB-)RA: ETA countdown restarts
+        end
+        end
+    end
+```
+
+**Two throttles, two costs:** location writes are Firestore writes (plus one read per listening rider); ETA refreshes are Routes API calls. Between refreshes, the rider's app counts the ETA down locally. Detail: [[Refresh_Trip_Eta]], [[Client_Direct_Firestore]].
+
+## 4. Arrive, Start, Complete (and capture)
+
+```mermaid
+%%{init: {'theme': 'base', 'flowchart': {'useMaxWidth': true}, 'themeVariables': {'primaryColor': '#438DD5', 'primaryTextColor': '#fff', 'lineColor': '#666', 'fontSize': '14px'}}}%%
+sequenceDiagram
+    participant DA as Driver app
+    participant Fn as Cloud Functions
+    participant DB as Firestore
+    participant S as Stripe
+    participant RA as Rider app
+
+    DA->>Fn: updateTripStatus { to: arrived }
+    Fn->>DB: arrived + history
+    DB-)RA: Driver arrived
+    DA->>Fn: updateTripStatus { to: in_progress }
+    Fn->>DB: in_progress + history
+    DB-)RA: On trip (ETA to dropoff)
+    rect rgb(232, 240, 250)
+    Note over DA,S: completeTrip
+    DA->>Fn: completeTrip { tripId }
+    Fn->>DB: completed, finalCents = estimate,<br/>clear activeTripIds
+    Fn->>S: capture PaymentIntent (idempotency key)
+    S-->>Fn: succeeded
+    Fn->>DB: payment.status = succeeded
+    end
+    DB-)RA: Trip Complete screen
+    S->>Fn: webhook payment_intent.succeeded (deduplicated)
+```
+
+Detail: [[Update_Trip_Status]], [[Complete_Trip]].
+
+## 5. Cancel (rider, driver, or nobody accepted)
+
+```mermaid
+%%{init: {'theme': 'base', 'flowchart': {'useMaxWidth': true}, 'themeVariables': {'primaryColor': '#438DD5', 'primaryTextColor': '#fff', 'lineColor': '#666', 'fontSize': '14px'}}}%%
+sequenceDiagram
+    participant RA as Rider app
+    participant C as Cloud Scheduler
+    participant Fn as Cloud Functions
+    participant DB as Firestore
+    participant S as Stripe
+
+    alt rider or driver cancels
+        RA->>Fn: updateTripStatus { to: cancelled }
+    else no driver / card never authorized
+        C->>Fn: cancelStaleRequests (every minute)
+        Fn->>DB: searching AND requestExpiresAt < now
+    end
+    rect rgb(232, 240, 250)
+    Fn->>DB: cancelled, cancelledBy, cancelReason,<br/>history, clear activeTripIds
+    Fn->>S: cancel PaymentIntent (releases the hold)
+    end
+    DB-)RA: Cancelled
+```
+
+Cancelling is allowed only from the statuses listed in [[Trips_State_Machine]]. A system cancel sets `cancelledBy: 'system'` with `no_driver` or `payment_not_authorized`. Detail: [[Update_Trip_Status]], [[Cancel_Stale_Requests]].
+
+### Legend (all flows)
+
+- `->>` call or write · `-->>` response · `-)` async push (listener or webhook)
+- Blue `rect` = the step the flow is about, or one transaction · gray `rect` = a separate phase
+- Driver **decline** is not drawn: it's an open decision in [[Database_Overview|Data Model]] (leaning towards hiding the card locally, with no backend call)
+
+## Related Notes
+
+- [[04-Component-Functions]]
+- [[02-Container]]
+- [[Trips_State_Machine]]
+- [[API_Endpoints/README|API Endpoints]]
+- [[00-C4-Overview]]

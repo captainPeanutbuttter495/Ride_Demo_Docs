@@ -1,0 +1,145 @@
+# C4 Model - Level 3b: Component Diagram (Cloud Functions)
+
+> **Target architecture: not built yet (2026-12-08).**
+
+Inside the `functions/` container. Each function's request, response, checks and errors are specified in its own note in [[API_Endpoints/README|API Endpoints]]; this diagram shows how the pieces fit together.
+
+## Diagram
+
+```mermaid
+%%{init: {'theme': 'base', 'flowchart': {'useMaxWidth': true}, 'themeVariables': {'primaryColor': '#438DD5', 'primaryTextColor': '#fff', 'lineColor': '#666', 'fontSize': '14px'}}}%%
+flowchart TD
+    app["<b>Mobile app</b><br/>rider / driver"]
+    stripeIn["<b>Stripe</b><br/>webhook sender"]
+    sched["<b>Cloud Scheduler</b>"]
+
+    subgraph fnb ["Cloud Functions (functions/, us-central1)"]
+        subgraph call_b ["Callables (onCall)"]
+            getRoute["<b>getRoute</b><br/>preview only, no writes"]
+            requestRide["<b>requestRide</b><br/>trip + manual PaymentIntent"]
+            updateTripStatus["<b>updateTripStatus</b><br/>accept · arrived · start · cancel"]
+            completeTrip["<b>completeTrip</b><br/>completed + capture"]
+            refreshTripEta["<b>refreshTripEta</b><br/>assigned driver only"]
+            simulateDriver["<b>simulateDriver</b><br/><i>(open decision #8)</i>"]
+        end
+        stripeWebhook["<b>stripeWebhook</b><br/>onRequest, raw body"]
+        cancelStale["<b>cancelStaleRequests</b><br/>onSchedule, every minute"]
+
+        subgraph shared_b ["Shared modules"]
+            guard["<b>auth + validation</b><br/>request.auth, zod schemas"]
+            sm["<b>tripStateMachine</b><br/>allowed transitions"]
+            fare["<b>fare</b><br/>computeFare"]
+            routesC["<b>routesClient</b><br/>computeRoutes wrapper"]
+            stripeC["<b>stripeClient</b><br/>idempotency keys"]
+            repo["<b>tripRepo</b><br/>transactions: trip, statusHistory,<br/>activeTripId"]
+        end
+    end
+
+    fs[("<b>Firestore</b>")]
+    routes["<b>Google Routes API</b>"]
+    stripeApi["<b>Stripe API</b>"]
+    secrets["<b>Secret Manager</b>"]
+
+    app --> getRoute
+    app --> requestRide
+    app --> updateTripStatus
+    app --> completeTrip
+    app --> refreshTripEta
+    app -.-> simulateDriver
+    stripeIn --> stripeWebhook
+    sched --> cancelStale
+
+    call_b --> guard
+    updateTripStatus --> sm
+    completeTrip --> sm
+    getRoute --> fare
+    requestRide --> fare
+    getRoute --> routesC
+    requestRide --> routesC
+    updateTripStatus --> routesC
+    refreshTripEta --> routesC
+    requestRide --> stripeC
+    completeTrip --> stripeC
+    updateTripStatus --> stripeC
+    cancelStale --> stripeC
+    requestRide --> repo
+    updateTripStatus --> repo
+    completeTrip --> repo
+    cancelStale --> repo
+    refreshTripEta --> repo
+    stripeWebhook --> repo
+
+    repo -->|"Admin SDK"| fs
+    routesC --> routes
+    stripeC --> stripeApi
+    routesC -.->|"ROUTES_API_KEY"| secrets
+    stripeC -.->|"STRIPE_SECRET_KEY"| secrets
+    stripeWebhook -.->|"STRIPE_WEBHOOK_SECRET"| secrets
+
+    style app fill:#08427B,color:#fff,stroke:#073B6F
+    style getRoute fill:#438DD5,color:#fff,stroke:#3579B8
+    style requestRide fill:#438DD5,color:#fff,stroke:#3579B8
+    style updateTripStatus fill:#438DD5,color:#fff,stroke:#3579B8
+    style completeTrip fill:#438DD5,color:#fff,stroke:#3579B8
+    style refreshTripEta fill:#438DD5,color:#fff,stroke:#3579B8
+    style simulateDriver fill:#999,color:#fff,stroke:#888,stroke-dasharray: 5 5
+    style stripeWebhook fill:#438DD5,color:#fff,stroke:#3579B8
+    style cancelStale fill:#438DD5,color:#fff,stroke:#3579B8
+    style guard fill:#438DD5,color:#fff,stroke:#3579B8
+    style sm fill:#438DD5,color:#fff,stroke:#3579B8
+    style fare fill:#438DD5,color:#fff,stroke:#3579B8
+    style routesC fill:#438DD5,color:#fff,stroke:#3579B8
+    style stripeC fill:#438DD5,color:#fff,stroke:#3579B8
+    style repo fill:#438DD5,color:#fff,stroke:#3579B8
+    style stripeIn fill:#999,color:#fff,stroke:#888
+    style sched fill:#999,color:#fff,stroke:#888
+    style fs fill:#999,color:#fff,stroke:#888
+    style routes fill:#999,color:#fff,stroke:#888
+    style stripeApi fill:#999,color:#fff,stroke:#888
+    style secrets fill:#999,color:#fff,stroke:#888
+    style fnb fill:#E8E8E8,color:#333,stroke:#BBB
+    style call_b fill:#E8E8E8,stroke:#ccc
+    style shared_b fill:#E8E8E8,stroke:#ccc
+```
+
+### Legend
+
+- **Dark blue** = the app (the only caller of the callables)
+- **Blue** = functions and shared modules I build
+- **Gray** = Firebase-managed or external systems
+- **Gray, dashed** = open decision (`simulateDriver`, #8)
+- **Dashed arrow to Secret Manager** = secret read at cold start via `defineSecret`
+
+## Functions
+
+| Function | Trigger | Called by | Writes | Calls out to | Contract |
+|----------|---------|-----------|--------|--------------|----------|
+| `getRoute` | `onCall` | rider, driver | nothing | Routes API | [[Get_Route]] |
+| `requestRide` | `onCall` | rider | trip (`searching`, payment `requires_payment_method`), statusHistory, `users.activeTripId` | Routes API, Stripe (create, manual capture) | [[Request_Ride]] |
+| `updateTripStatus` | `onCall` | driver; rider (cancel) | status, `driverId`, first ETA, statusHistory, both `activeTripId`s | Routes API (on accept), Stripe (cancel) | [[Update_Trip_Status]] |
+| `completeTrip` | `onCall` | assigned driver | `completed`, `fare.finalCents`, payment status, clears `activeTripId`s | Stripe (capture) | [[Complete_Trip]] |
+| `refreshTripEta` | `onCall` | assigned driver | `etaSeconds`, `etaUpdatedAt` (server minimum interval 20 s) | Routes API | [[Refresh_Trip_Eta]] |
+| `stripeWebhook` | `onRequest` | Stripe | `stripeEvents/{evt_id}`, `trips.payment.status` | — | [[Stripe_Webhook]] |
+| `cancelStaleRequests` | `onSchedule` (every minute) | Cloud Scheduler | `cancelled` (`cancelledBy: 'system'`), statusHistory, clears `activeTripId` | Stripe (cancel) | [[Cancel_Stale_Requests]] |
+| `simulateDriver` *(open decision #8)* | `onCall` (recommended) | rider demo toggle | `driverLocations` with `isSimulated` | Routes API | [[Simulate_Driver]] |
+
+Shared rules every callable follows (auth check, zod validation, error envelope, region): [[API_Conventions]], [[Error_Envelope]].
+
+## Shared Modules
+
+| Module | Responsibility | Why it's separate |
+|--------|----------------|-------------------|
+| auth + validation | Reject unauthenticated calls; parse `request.data` with zod (#9) | Same first two steps in every callable |
+| `tripStateMachine` | `canTransition(from, to, role)` | Pure TS, the same logic the app uses to show buttons; unit tested. States: [[Trips_State_Machine]] |
+| `fare` | `computeFare(distanceMeters, durationSeconds)` | Pure TS; `getRoute` and `requestRide` must quote the same number (upfront pricing, #11). Formula in [[05-Code]] |
+| `routesClient` | Calls `computeRoutes` with a field mask | One place that holds the Routes key and the billing-sensitive field mask |
+| `stripeClient` | Create / capture / cancel with idempotency keys | Retries never double-charge |
+| `tripRepo` | Firestore transactions that write the trip, its statusHistory entry and `activeTripId`s together | Status, audit trail and permissions never drift apart |
+
+## Related Notes
+
+- [[02-Container]] (zoom out)
+- [[05-Code]] (zoom in)
+- [[06-Dynamic-Diagrams]]
+- [[API_Endpoints/README|API Endpoints]]
+- [[Backend]]

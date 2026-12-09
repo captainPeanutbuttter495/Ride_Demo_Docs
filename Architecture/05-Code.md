@@ -1,0 +1,106 @@
+# C4 Model - Level 4: Code
+
+> **Target architecture: not built yet (2026-12-08).**
+
+The code-level pieces worth knowing line by line: how the collections relate, and the three pure-logic modules that both the app and the functions rely on. The field-level schema is in [[Database_Overview|Data Model]], and the trip state machine is drawn once in [[Trips_State_Machine]]. Neither is repeated here.
+
+## Entity Summary
+
+```mermaid
+%%{init: {'theme': 'base', 'flowchart': {'useMaxWidth': true}, 'themeVariables': {'primaryColor': '#438DD5', 'primaryTextColor': '#fff', 'lineColor': '#666', 'fontSize': '14px'}}}%%
+erDiagram
+    USERS ||--o{ TRIPS : "rides (riderId)"
+    USERS |o--o{ TRIPS : "drives (driverId)"
+    USERS ||--o| DRIVER_LOCATIONS : "publishes (doc id = uid)"
+    TRIPS ||--|{ STATUS_HISTORY : "subcollection"
+    TRIPS ||--o{ STRIPE_EVENTS : "payment events"
+    DRIVER_LOCATIONS |o--o| TRIPS : "activeTripId"
+```
+
+### Legend
+
+- `||--o{` one to zero-or-many · `|o--o{` zero-or-one to zero-or-many · `||--o|` one to zero-or-one · `||--|{` one to one-or-many
+- Entity level only. Fields, writers and readers: [[Database_Overview|Data Model]]
+
+## Pure Logic Modules
+
+These live in `src/lib/` in the app, and the functions use the same logic. They have no React, Expo or Firebase imports, so plain Jest tests them ([[Testing]]).
+
+```mermaid
+%%{init: {'theme': 'base', 'flowchart': {'useMaxWidth': true}, 'themeVariables': {'primaryColor': '#438DD5', 'primaryTextColor': '#fff', 'lineColor': '#666', 'fontSize': '14px'}}}%%
+classDiagram
+    class tripStateMachine {
+        +TRIP_STATUSES string[]
+        +canTransition(from, to, role) boolean
+        +nextActions(status, role) Action[]
+    }
+    class throttle {
+        +shouldWriteLocation(last, next, nowMs) boolean
+        +shouldRefreshEta(last, next, nowMs) boolean
+        +distanceMeters(a, b) number
+    }
+    class fare {
+        +computeFare(distanceMeters, durationSeconds) Cents
+        +formatCents(cents, currency) string
+    }
+    class locationStream {
+        <<service, app only>>
+    }
+    class completeTrip {
+        <<function>>
+    }
+    class updateTripStatus {
+        <<function>>
+    }
+    class requestRide_getRoute {
+        <<functions>>
+    }
+    locationStream ..> throttle : uses
+    updateTripStatus ..> tripStateMachine : uses
+    completeTrip ..> tripStateMachine : uses
+    requestRide_getRoute ..> fare : uses
+```
+
+### Legend
+
+- Each box is a module (`classDiagram` is used for its shape, not for classes)
+- `..>` = "imports"
+- `<<function>>` = a Cloud Function from [[04-Component-Functions]]
+
+### `tripStateMachine`
+
+- The statuses and every allowed transition (including who may trigger it) are defined in [[Trips_State_Machine]].
+- `canTransition` is the server's gate in `updateTripStatus` and `completeTrip`. `nextActions` is how the app decides which buttons to show, so the UI and the server can never disagree.
+
+### `throttle`
+
+| Function | Rule | Why |
+|----------|------|-----|
+| `shouldWriteLocation` | at least **5 s** since the last write **and** at least **20 m** moved | About 240 writes per 20-min trip instead of 1,200. A stopped car writes nothing |
+| `shouldRefreshEta` | at least **30 s** **and** at least **200 m** since the last refresh | Each refresh is a billed Routes API call. The server also enforces a 20 s minimum |
+| `distanceMeters` | Haversine distance between two coordinates | Pure math, easy to test with known city pairs |
+
+Using **and** rather than **or** is deliberate: time alone wastes writes while parked; distance alone floods writes at highway speed.
+
+### `fare` *(proposed formula, to confirm)*
+
+```
+estimateCents = max(MINIMUM, BASE + PER_KM × km + PER_MIN × minutes), rounded to whole cents
+BASE = 250   PER_KM = 120   PER_MIN = 30   MINIMUM = 600   (all in cents, USD)
+```
+
+- Integer cents everywhere (no floating-point money). Matches Stripe's `amount`.
+- **Upfront pricing** (#11): `finalCents = estimateCents`, so the capture never exceeds the authorized hold.
+- Example: 8 km, 15 min → 250 + 960 + 450 = **1,660 cents ($16.60)**.
+
+### Sharing logic between the app and the functions *(open decision)*
+
+`functions/` is a separate Node package, so it can't import `src/lib/` directly. The options are a small shared workspace package, or a build step that copies `src/lib/` into `functions/`. This needs a decision before the functions are scaffolded.
+
+## Related Notes
+
+- [[03-Component-App]] · [[04-Component-Functions]] (zoom out)
+- [[Database_Overview|Data Model]]
+- [[Trips_State_Machine]]
+- [[Testing]]
+- [[Get_Route]] (uses `computeFare`)

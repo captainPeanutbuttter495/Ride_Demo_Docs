@@ -11,11 +11,11 @@ The C4 model (Context, Containers, Components, Code) is a set of hierarchical ar
 | Level | Diagram | File | Description |
 |-------|---------|------|-------------|
 | **1** | [[01-SystemContext\|System Context]] | `01-SystemContext.md` | RideDemo, the rider and driver, Google Maps Platform, Stripe, Google Play |
-| **2** | Container *(next)* | `02-Container.md` | Expo app, Cloud Functions, Firestore, Firebase Auth, Secret Manager |
-| **3a** | Component (App) *(next)* | `03-Component-App.md` | Routes, feature modules, hooks, services, pure logic |
-| **3b** | Component (Functions) *(next)* | `04-Component-Functions.md` | Callables, webhook, shared server modules |
-| **4** | Code *(next)* | `05-Code.md` | Data summary, throttle rule, fare formula, transition check |
-| **Dyn** | Dynamic *(next)* | `06-Dynamic-Diagrams.md` | Runtime flows of one trip |
+| **2** | [[02-Container\|Container]] | `02-Container.md` | Expo app, Cloud Functions, Firestore, Firebase Auth, Secret Manager |
+| **3a** | [[03-Component-App\|Component (App)]] | `03-Component-App.md` | Routes, feature modules, hooks, services, pure logic |
+| **3b** | [[04-Component-Functions\|Component (Functions)]] | `04-Component-Functions.md` | Callables, webhook, shared server modules |
+| **4** | [[05-Code\|Code]] | `05-Code.md` | Data summary, throttle rule, fare formula, transition check |
+| **Dyn** | [[06-Dynamic-Diagrams\|Dynamic]] | `06-Dynamic-Diagrams.md` | Runtime flows of one trip |
 
 No Level 0 (System Landscape): RideDemo has no wider ecosystem.
 
