@@ -66,7 +66,7 @@ Errors always go through `fail()`; see [[Error_Envelope]].
 
 ## Shared Types *(planned)*
 
-The request and response types live in one shared module (`lib/apiTypes.ts`) next to `TripStatus` and `canTransition`. The app imports the same types it passes to `httpsCallable<In, Out>()`.
+The request and response types live in one shared module, `src/lib/apiTypes.ts`, next to `TripStatus`, `canTransition`, `computeFare` and the zod schemas. **Sharing (decided 2026-12-08):** `src/lib/` is one folder of pure TypeScript in the app, and a prebuild script copies it to `functions/src/shared/`. There is no npm workspace. The app imports `src/lib/apiTypes.ts` and the functions import `functions/src/shared/apiTypes.ts`; both are the same file. Everything in `src/lib/` must be pure (no React Native, Firebase or Node imports), and `zod` is a dependency of both packages. Function-only code, like `errors.ts`, stays under `functions/src/lib/`.
 
 ```ts
 export interface LatLngAddress { lat: number; lng: number; address: string }
@@ -83,7 +83,7 @@ export interface RouteSummary { polyline: string; distanceMeters: number; durati
 | Setting | Value | Status |
 |---------|-------|--------|
 | Region | `us-central1` for both Firestore and Functions, as one config value (`FUNCTIONS_REGION`) | Decided 2026-12-08 (#10) |
-| App Check | Off for the demo; turn on before the Play Store release | *(open decision)* |
+| App Check | Off for the demo; turn on before the Play Store release | Decided 2026-12-08 |
 | `minInstances` | 0 (scale to zero). Cold starts of ~1–2 s are acceptable for a demo. | *(planned)* |
 | Timeout | Default 60 s; `simulateDriver` *(later phase)* longer (see [[Simulate_Driver]]) | *(planned)* |
 | Emulator | The app calls `connectFunctionsEmulator()` in dev; same code paths | *(planned)* |

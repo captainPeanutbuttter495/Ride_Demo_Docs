@@ -92,7 +92,7 @@ The client sends **no price and no route**. Both are recomputed on the server.
 | `payment` | `{ paymentIntentId, status: 'requires_payment_method' }` |
 | `cancelledBy`, `cancelReason` | `null` |
 | `isSimulated` | `input.simulated ?? false` |
-| `requestExpiresAt` | now + 2 min |
+| `requestExpiresAt` | now + 2 min. **Not reset** when the card is authorized (decided 2026-12-08). |
 | `createdAt`, `updatedAt` | server timestamp |
 | `acceptedAt` … `cancelledAt` | `null` |
 

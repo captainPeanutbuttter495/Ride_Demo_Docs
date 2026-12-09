@@ -155,7 +155,7 @@ export type ApiErrorReason =
 | File | Purpose |
 |------|---------|
 | `functions/src/lib/errors.ts` | `fail()` helper, `ApiErrorReason` → `code` mapping |
-| `lib/apiTypes.ts` (shared) | `ApiErrorReason`, request/response types |
+| `src/lib/apiTypes.ts` → copied to `functions/src/shared/apiTypes.ts` | `ApiErrorReason`, request/response types (shared; see [[API_Conventions]]) |
 | `src/services/apiErrors.ts` | Maps `FunctionsError.details.reason` to UI text |
 
 ---

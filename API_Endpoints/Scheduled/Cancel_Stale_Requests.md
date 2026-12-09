@@ -7,7 +7,7 @@ tags: [api, cloud-functions, scheduled, trips]
 
 # cancelStaleRequests
 
-Runs every minute. It cancels `searching` trips that passed `requestExpiresAt` (created + 2 min) and releases their card holds. This is the "no driver found" path; there is no `expired` status.
+Runs every minute. It cancels `searching` trips that passed `requestExpiresAt` (created + 2 min, not reset when the card is authorized; decided 2026-12-08) and releases their card holds. This is the "no driver found" path; there is no `expired` status.
 
 *(planned)*
 

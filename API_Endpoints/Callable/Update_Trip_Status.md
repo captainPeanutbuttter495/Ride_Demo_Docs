@@ -61,7 +61,7 @@ From the transition table in [[Trips_State_Machine]]:
 
 Every row also writes `updatedAt` and a statusHistory entry `{ from, to, byUid, byRole, reason }`.
 
-There is no cancel from `in_progress` (the demo ends a started trip with `completed`).
+There is no cancel from `in_progress` (the demo ends a started trip with `completed`). There is also **no decline transition**: a driver declining a request is app-only (the card is hidden locally), with no endpoint and no field (decided 2026-12-08).
 
 ---
 
@@ -74,7 +74,7 @@ There is no cancel from `in_progress` (the demo ends a started trip with `comple
    - Accept: if `status != 'searching'`, fail with `trip_already_accepted`, not `illegal_transition`, because that's the race the app must explain. Then check `payment.status == 'requires_capture'` (`payment_not_authorized`), role (`wrong_role`), `active_trip_exists` and `driver_offline`. The payment check matters even though drivers can't *see* unpaid trips: a driver could still send a guessed `tripId`.
    - Others: `canTransition(trip.status, to)` (`illegal_transition`), then the participant check (`not_trip_participant`).
    - Write the trip, history and pointers listed above.
-4. Cancel only, **after** commit: `paymentIntents.cancel(paymentIntentId, { idempotencyKey: 'cancel-' + tripId })`. This releases the hold. If Stripe fails, the trip stays `cancelled`; the error is logged, and the `payment_intent.canceled` webhook won't arrive. *(open decision: retry queue vs manual cleanup; manual is fine for the demo)*.
+4. Cancel only, **after** commit: `paymentIntents.cancel(paymentIntentId, { idempotencyKey: 'cancel-' + tripId })`. This releases the hold. If Stripe fails, the trip stays `cancelled`; the error is logged, and the `payment_intent.canceled` webhook won't arrive. **Decided 2026-12-08:** log it and clean up by hand in the Stripe dashboard. There is no retry queue.
 5. Return `{ tripId, status }`.
 
 **The accept race:** two drivers tap Accept together. Both transactions read `searching`; Firestore commits one, and the other retries, now reads `accepted`, and fails with `trip_already_accepted`. No lock is needed.

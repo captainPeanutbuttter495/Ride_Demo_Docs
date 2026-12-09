@@ -28,7 +28,7 @@ A read-only preview: the route, duration, distance and fare estimate between two
 ## Caller and Auth Check
 
 - Signed in (any role). No trip check, because there is no trip yet.
-- Abuse limit: none for the demo. Each call costs a Routes API request; App Check *(open decision)* is the release-time guard.
+- Abuse limit: none for the demo. Each call costs a Routes API request; App Check is the release-time guard (decided 2026-12-08: off for the demo, on before the Play Store release).
 
 ---
 
@@ -57,7 +57,7 @@ export interface GetRouteOutput {
 
 1. `POST https://routes.googleapis.com/directions/v2:computeRoutes` with `travelMode: DRIVE` and field mask `routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline` ([[External_Services]]).
 2. No route returned, or the request fails → `routes_unavailable`.
-3. `fare.estimateCents = computeFare(distanceMeters, durationSeconds)`: the shared pure function, the same one `requestRide` uses. Formula in [[05-Code]], *(proposed, to confirm)*: `max(600, 250 + 120 × km + 30 × min)` cents.
+3. `fare.estimateCents = computeFare(distanceMeters, durationSeconds)`: the shared pure function, the same one `requestRide` uses. Formula (decided 2026-12-08, [[05-Code]]): `max(600, 250 + 120 × km + 30 × min)`, in integer USD cents.
 
 The polyline is Google's encoded polyline. The app decodes it to draw the route.
 
