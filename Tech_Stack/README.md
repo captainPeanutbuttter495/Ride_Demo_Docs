@@ -1,0 +1,120 @@
+---
+title: "Tech Stack"
+updated: 2026-12-08
+status: draft
+tags: [tech-stack, overview]
+---
+
+# Tech Stack
+
+Every technology RideDemo will use, why it was chosen, and what was rejected. Nothing is built yet (2026-12-08), so the "Status" column says whether a choice is **confirmed** or still an **open decision**. Versions are the npm `latest` on 2026-12-08; the app scaffold pins the exact versions that match Expo SDK 58.
+
+---
+
+## The stack on one page
+
+```mermaid
+%%{init: {'theme': 'base', 'flowchart': {'useMaxWidth': true}, 'themeVariables': {'primaryColor': '#438DD5', 'primaryTextColor': '#fff', 'lineColor': '#666', 'fontSize': '14px'}}}%%
+flowchart TD
+    rider(["<b>Rider</b><br/>Android phone"])
+    driver(["<b>Driver</b><br/>Android phone (or simulated)"])
+
+    subgraph app_b ["RideDemo app"]
+        app["<b>Mobile app</b><br/>Expo SDK 58 · Expo Router · TypeScript<br/>react-native-maps · expo-location<br/>Firebase JS SDK · Stripe RN SDK"]
+    end
+
+    subgraph fb_b ["Firebase project"]
+        fn["<b>Cloud Functions (2nd gen)</b><br/>TypeScript · Node<br/>routes proxy · trip transitions · payments · webhook"]
+        auth["<b>Firebase Auth</b><br/>anonymous sign-in"]
+        fs[("<b>Cloud Firestore</b><br/>users · trips · driverLocations")]
+        sm["<b>Secret Manager</b><br/>Routes key · Stripe secret · webhook secret"]
+    end
+
+    gmaps["<b>Google Maps SDK for Android</b><br/>map tiles"]
+    routes["<b>Google Routes API</b><br/>route polyline · duration · distance"]
+    stripe["<b>Stripe</b><br/>test mode"]
+    eas["<b>EAS Build / Submit</b><br/>AAB for Google Play"]
+
+    rider --> app
+    driver --> app
+    app -->|"sign in"| auth
+    app -->|"realtime listeners"| fs
+    app -->|"HTTPS + ID token"| fn
+    app -->|"renders map"| gmaps
+    app -->|"card sheet"| stripe
+    fn -->|"Admin SDK"| fs
+    fn -->|"reads secrets"| sm
+    fn -->|"computeRoutes"| routes
+    fn -->|"PaymentIntents"| stripe
+    stripe -->|"webhook"| fn
+    eas -.->|"builds (planned)"| app
+
+    style rider fill:#08427B,color:#fff,stroke:#052E56
+    style driver fill:#08427B,color:#fff,stroke:#052E56
+    style app fill:#438DD5,color:#fff,stroke:#3579B8
+    style fn fill:#438DD5,color:#fff,stroke:#3579B8
+    style auth fill:#999,color:#fff,stroke:#888
+    style fs fill:#999,color:#fff,stroke:#888
+    style sm fill:#999,color:#fff,stroke:#888
+    style gmaps fill:#999,color:#fff,stroke:#888
+    style routes fill:#999,color:#fff,stroke:#888
+    style stripe fill:#999,color:#fff,stroke:#888
+    style eas fill:#999,color:#fff,stroke:#888,stroke-dasharray: 5 5
+    style app_b fill:#E8E8E8,stroke:#ccc
+    style fb_b fill:#E8E8E8,stroke:#ccc
+```
+
+### Legend
+
+- **Dark blue** = people (rider, driver)
+- **Blue** = what I build (the app, the Cloud Functions code)
+- **Gray** = managed or third-party services I configure but don't write
+- **Gray, dashed** = later phase (EAS builds come after the Expo Go phases)
+- **The key rule visible here:** the app never talks to the Routes API or Stripe's secret API directly. Secret-bearing calls go through Cloud Functions.
+
+---
+
+## Summary
+
+| Layer | Choice | Version (2026-12-08) | Status | Note |
+|-------|--------|----------------------|--------|------|
+| Framework | Expo (managed workflow) | SDK 58 (`expo` 58.1.2, React Native 0.88) | confirmed | [[Frontend]] |
+| Navigation | Expo Router | 58.x | confirmed | [[Frontend]] |
+| Language | TypeScript, `strict` | version pinned by the Expo template | confirmed | [[Tooling]] |
+| Map | `react-native-maps` (Google Maps on Android) | 1.29.x | confirmed | [[Frontend]], [[External_Services]] |
+| Location | `expo-location` (+ `expo-task-manager` for background) | 58.x | confirmed | [[Frontend]] |
+| Auth | Firebase Auth, anonymous | — | confirmed | [[Backend]] |
+| Database | Cloud Firestore | — | confirmed | [[Database]] |
+| Firebase client | Firebase JS SDK (`firebase`) | 13.x | **open decision** | [[Frontend]] |
+| Backend | Cloud Functions for Firebase, 2nd gen, TypeScript | `firebase-functions` 7.x, `firebase-admin` 14.x | confirmed | [[Backend]] |
+| Routing / ETA | Google Routes API (`computeRoutes`) | v2 REST | confirmed | [[External_Services]] |
+| Payments | Stripe test mode: `@stripe/stripe-react-native` + `stripe` (Node) | 0.87.x / 23.x | confirmed (client package **open**) | [[External_Services]] |
+| State | React state + context + Firestore listeners, no library | — | **open decision** | [[Frontend]] |
+| Unit tests | Jest with the `jest-expo` preset | Jest 30, jest-expo 58 | confirmed | [[Testing]] |
+| Component tests | React Native Testing Library | 14.x | **open decision** | [[Testing]] |
+| Rules tests | `@firebase/rules-unit-testing` + Firestore emulator | 6.x | **open decision** | [[Testing]] |
+| Local backend | Firebase Emulator Suite | `firebase-tools` 15.x | confirmed | [[Tooling]] |
+| Builds | EAS Build / EAS Submit | `eas-cli` 28.x | confirmed (later phase) | [[Build_And_Release]] |
+| Lint / format | `expo lint` (ESLint) + Prettier | — | Prettier **open** | [[Tooling]] |
+
+---
+
+## Open decisions (need my answer before the package is installed)
+
+| # | Question | Recommendation | Why |
+|---|----------|----------------|-----|
+| 1 | Firebase JS SDK or React Native Firebase (`@react-native-firebase/*`)? | **JS SDK** | Runs in Expo Go, so days 1 to 5 need no native build. RN Firebase is faster and has native background support, but it requires a dev build from day 1. |
+| 2 | State library (Zustand, Redux Toolkit) or plain React? | **Plain React + context** | The real "state" is Firestore documents arriving through listeners. A store library adds code I'd have to explain without solving a problem I have yet. |
+| 3 | Add React Native Testing Library for screen tests? | **Yes, but only for 1 or 2 screens** | Unit tests cover the pure logic. One permission-denied screen test is a good interview example. |
+| 4 | Test Firestore security rules with the emulator? | **Yes** | The trip state machine is enforced partly by rules. "I tested that a rider can't mark a trip completed" is a strong answer. |
+| 5 | Prettier? | **Yes** | Zero-config formatting keeps diffs small and commits readable. |
+| 6 | `@stripe/stripe-react-native` on the client, or a hosted Checkout page? | **The RN SDK (PaymentSheet)** | Native UI, and it is what a rideshare app actually ships. |
+
+Each answer becomes a note in `Decisions/` once that folder exists.
+
+---
+
+## Related Notes
+
+- [[Frontend]] · [[Backend]] · [[Database]] · [[External_Services]]
+- [[Testing]] · [[Build_And_Release]] · [[Config_And_Secrets]] · [[Tooling]]

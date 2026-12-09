@@ -1,0 +1,58 @@
+---
+title: "External Services"
+updated: 2026-12-08
+status: draft
+tags: [tech-stack, google-maps, routes-api, stripe]
+---
+
+# External Services
+
+The third-party APIs RideDemo depends on, and **which key each one uses and where that key lives**.
+
+---
+
+## Google Maps SDK for Android (map tiles)
+
+- Used by `react-native-maps` with `provider={PROVIDER_GOOGLE}` on Android.
+- **In Expo Go** the map works with Expo Go's own key, so no setup is needed.
+- **In a dev or EAS build** I need my own **Maps SDK for Android** key in the app config (`android.config.googleMaps.apiKey`).
+- This key **does ship inside the app**, which is unavoidable because the native SDK needs it. It is made safe by **restricting it** in Google Cloud to my package name + SHA-1 signing fingerprint, and to the Maps SDK for Android API only.
+
+## Google Routes API (routing + ETA)
+
+- Endpoint: `POST https://routes.googleapis.com/directions/v2:computeRoutes`.
+- Requires a **field mask** (`X-Goog-FieldMask`), e.g. `routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline`. Asking only for the needed fields is required by the API, and also keeps the response small and the SKU cheaper.
+- `routingPreference: TRAFFIC_AWARE` gives a traffic-based ETA (it costs more than `TRAFFIC_UNAWARE`).
+- Called **only from Cloud Functions**. The key is a server key in Secret Manager, restricted to the Routes API. It never appears in the app.
+- Response `duration` is a string like `"845s"`; the polyline is an encoded polyline the app decodes into coordinates.
+
+## Stripe (test mode)
+
+| Piece | Where | Key |
+|-------|-------|-----|
+| PaymentSheet UI | app (`@stripe/stripe-react-native`) | **publishable key** `pk_test_...`, public by design |
+| Create / capture / cancel PaymentIntent | Cloud Functions (`stripe` Node SDK) | **secret key** `sk_test_...`, in Secret Manager |
+| Webhook signature check | Cloud Functions | **webhook signing secret** `whsec_...`, in Secret Manager |
+
+Flow: request ride → function creates a PaymentIntent with `capture_method: manual` and returns its `client_secret` → app shows PaymentSheet and confirms (the card is **authorized**, not charged) → trip completes → function **captures** the final amount → the webhook confirms `payment_intent.succeeded`.
+
+Test cards (e.g. `4242 4242 4242 4242`) and the **Stripe CLI** (`stripe listen --forward-to ...`) let webhooks reach the local emulator.
+
+**Play Store note:** for the real app, a ride is a **physical service**, so Stripe is allowed. Google Play Billing is only required for digital goods.
+
+---
+
+## Talking points
+
+- Three Google keys are easy to confuse: the Expo Go key (not mine), the Maps SDK key (ships in the app, restricted) and the Routes key (server only).
+- Authorize at request, capture at completion: the standard rideshare pattern.
+- Why verify webhook signatures: anyone can POST to a public URL; the signature proves the event came from Stripe.
+
+---
+
+## Related Notes
+
+- [[Tech_Stack/README|Tech Stack]]
+- [[Backend]]
+- [[Config_And_Secrets]]
+- [[Build_And_Release]]

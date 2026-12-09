@@ -1,0 +1,70 @@
+# RideDemo — Mini Rideshare App
+
+Documentation vault for **RideDemo**: a mini rideshare app (rider and driver modes, live maps, routing with ETA, a Firestore trip lifecycle, Stripe test payments, and Android builds). I'm building it in 9 days (2026-12-08 to 2026-12-16) to prepare for a React Native / Expo developer interview at a rideshare startup on **2026-12-17**.
+
+It is also a **rehearsal for a real app I plan to publish on the Google Play Store**, so release work (EAS production builds, signing, Play Console policies) is part of the plan, not an afterthought.
+
+This vault lives **outside the code repo** (`C:\Users\mbg91918\RideDemo-Docs`) so it can document the whole system and be updated independently.
+
+---
+
+## Repositories
+
+| Repo | Path | Stack | Phase |
+|------|------|-------|-------|
+| `Expo_GPS` (RideDemo) | `C:\Users\mbg91918\Expo_GPS` | Expo SDK 58, Expo Router, TypeScript, Firebase, Cloud Functions | Planning (no app code yet) |
+
+---
+
+## Current State (as of 2026-12-08)
+
+- **Planning phase.** No app code has been written yet.
+- The tech stack has been chosen and documented. See [[Tech_Stack/README|Tech Stack]].
+- The backend is **Firebase Cloud Functions (2nd gen, TypeScript)** (confirmed 2026-12-08).
+- Next: the architecture (C4 diagrams) and the Firestore data model.
+
+---
+
+## Documentation
+
+### Tech Stack
+
+- [[Tech_Stack/README|Tech Stack overview]]: the whole stack on one page, plus open decisions
+- [[Frontend]]: Expo, Expo Router, maps, location, state
+- [[Backend]]: Cloud Functions, endpoints, secrets
+- [[Database]]: Firestore, security rules, cost model
+- [[External_Services]]: Google Maps SDK, Google Routes API, Stripe
+- [[Testing]]: Jest, Testing Library, Firebase emulators
+- [[Build_And_Release]]: Expo Go vs dev builds, EAS, Google Play
+- [[Config_And_Secrets]]: what is public, what is secret, where each value lives
+- [[Tooling]]: CLIs, linting, formatting, versions
+
+### Coming next
+
+- `SystemDesign/C4-Diagrams/`: architecture (C4 levels 1 to 4 plus dynamic flows)
+- Data model: `users`, `trips`, `driverLocations`, trip state machine
+- `Tickets/`, `Decisions/`, `Daily_Log/`, glossary, interview talking points
+
+---
+
+## Conventions
+
+- File names use `PascalCase_Underscores`. Notes link with `[[wiki-links]]` and end with `## Related Notes`.
+- Diagrams are **Mermaid** using the C4 model, with the same init line and palette as my other vaults:
+
+```
+%%{init: {'theme': 'base', 'flowchart': {'useMaxWidth': true}, 'themeVariables': {'primaryColor': '#438DD5', 'primaryTextColor': '#fff', 'lineColor': '#666', 'fontSize': '14px'}}}%%
+```
+
+| Element | Hex | Usage |
+|---------|-----|-------|
+| Users / Actors | `#08427B` | Rider, driver |
+| Main System | `#1168BD` | RideDemo as a whole |
+| Containers / Components | `#438DD5` | What I build |
+| External Systems | `#999` | Google, Stripe, Firebase-managed services |
+| Planned / Undecided | `#999` + `stroke-dasharray: 5 5` | Not built yet or not decided. Also dashed arrows `-.->` |
+| Boundaries | `#E8E8E8` | Subgraph background |
+
+- Every diagram is followed by a `### Legend`.
+- **Accuracy rule:** anything planned but not built is labeled *(planned)*. Anything not decided is labeled *(open decision)*.
+- The decision log and daily log double as **interview talking points**: each decision note is a ready answer to "why did you do it this way?", and each daily log keeps the bugs and fixes I'd otherwise forget.

@@ -1,0 +1,75 @@
+---
+title: "Database"
+updated: 2026-12-08
+status: draft
+tags: [tech-stack, database, firestore]
+---
+
+# Database
+
+**Cloud Firestore**, a NoSQL document database with realtime listeners. The full data model (fields, indexes, state machine) gets its own notes in the next step; this note covers **why Firestore** and how it behaves.
+
+---
+
+## Why Firestore
+
+| Need | How Firestore covers it |
+|------|-------------------------|
+| Rider sees the trip status change instantly | `onSnapshot` listeners push changes to the app, with no polling and no WebSocket server to run |
+| Rider sees the driver marker move | The driver writes `driverLocations/{driverId}` and the rider listens to that one document |
+| Flaky mobile networks | Offline cache; writes queue and sync when the connection returns |
+| Per-user access control without a custom API | Security rules check `request.auth.uid` against document fields |
+| No server to run | Fully managed, in the same project as Auth and Functions |
+
+### Alternatives considered
+
+| Option | Why not (for this project) |
+|--------|----------------------------|
+| **Firebase Realtime Database** | Billed by bandwidth and storage, not per operation, so it is cheaper for very frequent location pings. Its rules and queries are weaker. A good talking point for scaling `driverLocations` later. |
+| **PostgreSQL (Supabase, Cloud SQL)** + PostGIS | Real geo queries and relational integrity, but realtime needs extra setup and I'd run or pay for a server. A real rideshare backend likely ends up here or similar. |
+
+---
+
+## Collections (outline)
+
+| Collection | One document per | Written by | Read by |
+|------------|------------------|------------|---------|
+| `users` | signed-in user (anonymous uid) | the user (role, name) | the user |
+| `trips` | ride request | Cloud Functions only (status, fare, payment) | the trip's rider and driver; drivers see `searching` trips |
+| `driverLocations` | online driver | that driver only (throttled) | riders with an active trip with that driver |
+
+Details: the data model notes (coming next).
+
+---
+
+## Cost model (why throttling matters)
+
+Firestore bills **per document read, write and delete**, plus storage.
+
+- A driver writing location **every second** for a 20-minute trip = **1,200 writes**, and every rider listening gets a **read** for each one.
+- Throttled to **every 5 s *and* at least 20 m moved** = about **240 writes or fewer** (fewer when stopped at lights).
+- The same logic applies to ETA: every recalculation is a paid Routes API call. Recalculate on a timer *and* only when the driver has moved meaningfully.
+
+The throttle is a pure function in `lib/` and is unit tested (see [[Testing]]).
+
+---
+
+## Geo queries *(later)*
+
+Firestore has no native "drivers within 3 km" query. The usual fix is **geohashes** (`geofire-common`): store a geohash string, then query a few prefix ranges. For the demo (one simulated driver) this may not be needed. It stays a documented next step.
+
+---
+
+## Talking points
+
+- Realtime listeners vs polling: both battery and cost.
+- Why the client can't write `trips.status`: rules deny it, so only the function (Admin SDK) can.
+- Time *and* distance throttling, with the numbers above.
+
+---
+
+## Related Notes
+
+- [[Tech_Stack/README|Tech Stack]]
+- [[Backend]]
+- [[Testing]]
