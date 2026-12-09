@@ -42,6 +42,8 @@ tags: [tech-stack, database, firestore]
 
 **Two layers of throttling on location writes:** the app throttles to 5 s *and* 20 m, and the security rules reject a write less than 4 s after the previous one. The rules are a backstop in case a buggy or modified client floods writes.
 
+**Stale drivers (decided 2026-12-08):** a driver whose `driverLocations.updatedAt` is older than **60 s** counts as offline. This is a read-side rule: readers ignore stale documents, and no cleanup function deletes them. That saves a scheduled function and its writes; the cost is stale documents left in the collection, which is fine at demo scale.
+
 Details: [[Database_Overview|Data Model]] and [[Trips_State_Machine]].
 
 ---

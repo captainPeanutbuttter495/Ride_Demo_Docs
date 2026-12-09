@@ -48,6 +48,18 @@ Plan: Expo Go for the first days (map, foreground location, Firestore, routing).
 | **Target API level** | Play requires a recent Android API level; the Expo SDK version sets it |
 | **Testing track** | Internal testing → closed testing. New personal developer accounts must run a closed test with testers before production |
 
+### Known gaps (deferred to the pre-release phase, decided 2026-12-08)
+
+The demo skips these. Each must be done before the real app goes to the Play Store:
+
+| Gap | What release needs |
+|-----|--------------------|
+| **In-app account deletion** | Play requires apps with accounts to offer account and data deletion in the app and via a web link |
+| **Data retention** | A defined retention period for trips, status history and location data, written in the privacy policy and enforced (e.g. a TTL or a scheduled cleanup) |
+| **Less data in open requests** | `searching` trips visible to drivers should expose only what a driver needs to decide (pickup area, fare), not the rider's exact details |
+| **Location trail** | Decide whether a trip's driver location history is kept at all; if it is, disclose it and set a retention period |
+| **App Check** | Turn it on (see the row above) |
+
 Policy details change. Check the Play Console help pages when the real app is submitted.
 
 ---

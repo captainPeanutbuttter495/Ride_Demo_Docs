@@ -31,7 +31,7 @@ Everything else (live trip status, driver location) flows **directly between the
 
 **Rejected:** a Node/Express server on Vercel or Render. It is fine technically, but it would need its own auth (verifying Firebase tokens by hand), its own secrets setup, and a second deploy target.
 
-**Cost note:** deploying functions needs the **Blaze (pay-as-you-go) plan**. The free tier still applies under Blaze, and a budget alert is set before the first deploy. Local development uses the emulators.
+**Cost note:** deploying functions needs the **Blaze (pay-as-you-go) plan**. The free tier still applies under Blaze. A **$10/month budget alert** is set in Google Cloud Billing before the first deploy (decided 2026-12-08). An alert only **emails** at the threshold; it does **not** cap spending. Capping would need a function that disables billing, which is too drastic for a demo. Local development uses the emulators.
 
 ---
 
