@@ -48,7 +48,7 @@ export interface RequestRideInput {
 export interface RequestRideOutput {
   tripId: string;
   fare: { estimateCents: number; currency: 'usd' };
-  paymentIntentClientSecret: string;   // for PaymentSheet (open decision #6)
+  paymentIntentClientSecret: string;   // for PaymentSheet (decision #6, decided 2026-12-08)
 }
 ```
 

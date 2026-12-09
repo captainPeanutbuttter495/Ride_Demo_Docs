@@ -121,13 +121,13 @@ Each endpoint note has the same sections: summary, caller and auth check, reques
 
 ## Decisions (owned elsewhere, tracked here)
 
-| # | Decision | Recommendation | Affects |
+| # | Decision | Decision / recommendation | Affects |
 |---|----------|----------------|---------|
-| 6 | Payment confirmation | PaymentSheet in the app; `requestRide` returns `paymentIntentClientSecret` | [[Request_Ride]], [[Complete_Trip]] |
+| 6 | Payment confirmation | **Decided 2026-12-08:** PaymentSheet via `@stripe/stripe-react-native`; `requestRide` returns `paymentIntentClientSecret` | [[Request_Ride]], [[Complete_Trip]] |
 | 7 | Who writes `trips.etaSeconds` | **Decided 2026-12-08:** `refreshTripEta` | [[Refresh_Trip_Eta]], [[Get_Route]] |
-| 8 | `simulateDriver` callable vs scheduled | Callable | [[Simulate_Driver]] |
-| 9 | Validation library | zod (new package, needs approval) | [[API_Conventions]] |
-| 10 | Functions region | Same as Firestore, config value | [[API_Conventions]] |
+| 8 | `simulateDriver` callable vs scheduled | *(open)* Recommend callable | [[Simulate_Driver]] |
+| 9 | Validation library | **Decided 2026-12-08:** zod | [[API_Conventions]] |
+| 10 | Functions region | **Decided 2026-12-08:** `us-central1` for Firestore and Functions, one config value | [[API_Conventions]] |
 | — | Unpaid trips | **Decided 2026-12-08:** start at `requires_payment_method`; drivers see a trip only at `requires_capture` | [[Request_Ride]], [[Stripe_Webhook]], [[Update_Trip_Status]] |
 | 11 | Final fare vs authorized amount | **Decided 2026-12-08:** upfront pricing, `finalCents = estimateCents` | [[Complete_Trip]] |
 

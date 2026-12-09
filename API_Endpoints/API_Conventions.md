@@ -40,7 +40,7 @@ export const requestRide = onCall<RequestRideInput, Promise<RequestRideOutput>>(
 ```
 
 1. **Authenticate:** `requireAuth()` throws `unauthenticated` if `request.auth` is missing. Sign-in is anonymous, so every installed app has a uid.
-2. **Validate:** parse `request.data` against a schema. Unknown fields are stripped. Library: **zod** *(open decision #9, needs the user's approval as a new package)*, with schemas shared with the app.
+2. **Validate:** parse `request.data` against a schema. Unknown fields are stripped. Library: **zod** (decision #9, decided 2026-12-08), with schemas shared with the app.
 3. **Authorize:** load `users/{uid}` and the trip, and check role and participation (`riderId` / `driverId`). Firestore rules don't apply to the Admin SDK, so **these checks are the only guard**.
 4. **Act:** state change in a Firestore transaction; external calls (Routes, Stripe) where the endpoint note says.
 5. **Return** a small typed object. The app gets the full trip from its realtime listener, not from the response.
@@ -82,7 +82,7 @@ export interface RouteSummary { polyline: string; distanceMeters: number; durati
 
 | Setting | Value | Status |
 |---------|-------|--------|
-| Region | Same region as the Firestore database, as one config value (`FUNCTIONS_REGION`); `us-central1` is the default | *(open decision #10)* |
+| Region | `us-central1` for both Firestore and Functions, as one config value (`FUNCTIONS_REGION`) | Decided 2026-12-08 (#10) |
 | App Check | Off for the demo; turn on before the Play Store release | *(open decision)* |
 | `minInstances` | 0 (scale to zero). Cold starts of ~1–2 s are acceptable for a demo. | *(planned)* |
 | Timeout | Default 60 s; `simulateDriver` longer (see [[Simulate_Driver]]) | *(planned)* |
